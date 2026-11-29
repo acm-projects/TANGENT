@@ -34,17 +34,35 @@ const REST = { cx: 44, cy: 32, phi: PI / 2, d: 24, rs: 1, ls: 1, lo: 1, hands: 0
 /** How far a lens's outer edge is from its centre at scale s (the stroke thins as it shrinks to a dot). */
 const edge = (s: number) => Math.max(s, 0) * R + 1.5 * Math.min(Math.max(s, 0), 1);
 
+/* Timing, by the principles of animation. He's small and on screen for hours, so every loop is an action and a rest
+ * (timing, staging), not constant motion. Big moves are anticipated by a counter-move or a swell (anticipation);
+ * easing follows the physics: ease-in into a hit, ease-out away from one, sine for a pendulum (slow in and out);
+ * parts land a beat apart and settle past their mark (overlapping action, follow-through); exits are quicker than
+ * entrances. */
+
 // ease-out leaving a hit and ease-in arriving at one, with equal slopes where they meet: the lens that lands
 // stops dead and the other leaves at its speed, as in an elastic collision of equal masses
 const OUT = [0.33, 1, 0.68, 1] as const;
 const IN = [0.32, 0, 0.67, 0] as const;
-const SWAY = [0.37, 0, 0.63, 1] as const;
+const SWAY = [0.37, 0, 0.63, 1] as const; // a pendulum's sine
+const SETTLE = [0.25, 0.1, 0.25, 1] as const;
 const BOUNCY: Transition = { type: "spring", visualDuration: 0.5, bounce: 0.45 };
 const SNAP: Transition = { type: "spring", visualDuration: 0.35, bounce: 0.4 };
+const SHOOT: Transition = { type: "spring", visualDuration: 0.4, bounce: 0.35 };
 // anticipation: before a lens launches it swells, gathering energy, and lets it go as it flies
 const CHARGE = 1.2;
 const WIND: Transition = { duration: 0.18, ease: "easeIn" };
 const RELEASE: Transition = { duration: 0.35, ease: OUT };
+
+/** A clock hand's tick: still for most of each step, then a jump that overshoots and recoils (follow-through). */
+function tick(steps: number) {
+  const back = (u: number) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2; // ease-out-back
+  return (t: number) => {
+    const k = Math.floor(t * steps);
+    const u = t * steps - k;
+    return (k + (u < 0.12 ? back(u / 0.12) : 1)) / steps;
+  };
+}
 
 /** A script step: a pause in ms, or values to animate together (each with its own transition; a function is
  * relative to where the value is now). */
@@ -52,111 +70,121 @@ type Value = number | number[] | ((now: number) => number);
 type Step = number | Array<[Key, Value, Transition]>;
 type Script = { pose?: Pose; steps: Step[]; repeat?: boolean };
 
+// thinking's round, in seconds: R charges 0-.15, flies .15-.4, comes back .4-.65; L charges .65-.8, flies .8-1.05,
+// comes back 1.05-1.3; then both rest until 1.65, so it reads as a volley and a breath, not a buzz
+const VOLLEY = 1.65;
+const beats = (...s: number[]) => s.map((x) => x / VOLLEY);
+
 const SCRIPTS: Record<GentAvatarState, Script> = {
   idle: { steps: [] },
   // the lenses knock each other back and forth on the line, a spring: at each touch the lens about to go swells
-  // with the energy it's taking in, then R runs out and back while L waits, then L does. 1.3 s round:
-  // R charges 0-.15 s, flies .15-.4, returns .4-.65; L charges .65-.8, flies .8-1.05, returns 1.05-1.3
+  // with the energy it's taking in, then R runs out and back while L waits, then L does, then a rest
   thinking: {
     pose: { cx: 40, d: 16 },
     steps: [[
-      ["cx", [40, 40, 50.5, 40, 40], { duration: 1.3, times: [0, 0.115, 0.308, 0.5, 1], ease: ["linear", OUT, IN, "linear"], repeat: Infinity }],
-      ["d", [16, 16, 26.5, 16, 16, 26.5, 16], { duration: 1.3, times: [0, 0.115, 0.308, 0.5, 0.615, 0.808, 1], ease: ["linear", OUT, IN, "linear", OUT, IN], repeat: Infinity }],
-      ["rs", [1, CHARGE, 1, 1], { duration: 1.3, times: [0, 0.115, 0.308, 1], ease: ["easeIn", OUT, "linear"], repeat: Infinity }],
-      ["ls", [1, 1, CHARGE, 1, 1], { duration: 1.3, times: [0, 0.5, 0.615, 0.808, 1], ease: ["linear", "easeIn", OUT, "linear"], repeat: Infinity }],
+      ["cx", [40, 40, 50.5, 40, 40], { duration: VOLLEY, times: beats(0, 0.15, 0.4, 0.65, VOLLEY), ease: ["linear", OUT, IN, "linear"], repeat: Infinity }],
+      ["d", [16, 16, 26.5, 16, 16, 26.5, 16, 16], { duration: VOLLEY, times: beats(0, 0.15, 0.4, 0.65, 0.8, 1.05, 1.3, VOLLEY), ease: ["linear", OUT, IN, "linear", OUT, IN, "linear"], repeat: Infinity }],
+      ["rs", [1, CHARGE, 1, 1], { duration: VOLLEY, times: beats(0, 0.15, 0.4, VOLLEY), ease: ["easeIn", OUT, "linear"], repeat: Infinity }],
+      ["ls", [1, 1, CHARGE, 1, 1], { duration: VOLLEY, times: beats(0, 0.65, 0.8, 1.05, VOLLEY), ease: ["linear", "easeIn", OUT, "linear"], repeat: Infinity }],
     ]],
   },
-  // a grandfather clock: the right lens is the face, the left the pendulum, one swing a second, the minute hand
-  // ticking at each end of it
+  // a grandfather clock: the right lens is the face, the left the pendulum, one swing a second (sine), the minute
+  // hand ticking at each end of it with a little recoil
   waiting: {
     pose: { cx: 32, cy: 19, phi: -0.4, d: 28, hands: 1 },
     steps: [[
       ["phi", [-0.4, 0.4], { duration: 1, ease: SWAY, repeat: Infinity, repeatType: "reverse" }],
-      ["minute", [0, 2 * PI], { duration: 12, ease: (t) => Math.floor(t * 12) / 12, repeat: Infinity }],
+      ["minute", [0, 2 * PI], { duration: 12, ease: tick(12), repeat: Infinity }],
     ]],
   },
-  // a magnifying glass: the left lens grows into the glass, the line is its handle, and it sweeps
+  // a magnifying glass: the left lens grows into the glass, the line is its handle; it sweeps one way, stops to
+  // look, sweeps back and looks again, while the glass rises and dips on its own slower beat
   searching: {
     pose: { cx: 46, cy: 46, phi: 0.75 * PI, d: 25, rs: 0, ls: 1.3 },
     steps: [[
-      ["phi", [0.75 * PI, 0.62 * PI, 0.88 * PI, 0.75 * PI], { duration: 1.8, ease: "easeInOut", repeat: Infinity }],
-      ["d", [25, 22, 25], { duration: 0.9, ease: "easeInOut", repeat: Infinity }],
+      ["phi", [0.75 * PI, 0.62 * PI, 0.62 * PI, 0.88 * PI, 0.88 * PI, 0.75 * PI], { duration: 2.4, times: [0, 0.2, 0.32, 0.68, 0.8, 1], ease: "easeInOut", repeat: Infinity }],
+      ["d", [25, 22.5, 25], { duration: 1.6, ease: "easeInOut", repeat: Infinity }],
     ]],
   },
-  // an hourglass: the lenses stack and the pair turns over, half a turn at a time, overshooting
+  // an hourglass: the stacked pair swells and rocks back against the turn, then turns over half a turn,
+  // overshooting; then it rests while the sand runs
   asking: {
     pose: { cx: 32, cy: 24, phi: 0, d: 16 },
     steps: [
-      [["rs", CHARGE, WIND], ["ls", CHARGE, WIND]],
-      [["spin", (now) => now + PI, BOUNCY], ["rs", 1, RELEASE], ["ls", 1, RELEASE]],
-      550,
+      [["rs", CHARGE, WIND], ["ls", CHARGE, WIND], ["spin", (now) => now - 0.14, { duration: 0.22, ease: "easeInOut" }]],
+      [["spin", (now) => now + PI + 0.14, BOUNCY], ["rs", 1, RELEASE], ["ls", 1, RELEASE]],
+      900,
     ],
     repeat: true,
   },
-  // rm in reverse: the right lens swells, then the line shoots out of it and the lens grows from a dot on the end
+  // rm in reverse: the right lens swells, the line shoots out of it, and the lens grows on its end a beat behind
   branch: {
     pose: REST,
     steps: [
       [["ls", 0, { duration: 0 }], ["d", 8, { duration: 0 }], ["lo", 1, { duration: 0 }]],
       [["rs", CHARGE, WIND]],
-      [["d", 24, BOUNCY], ["ls", 1, BOUNCY], ["rs", 1, RELEASE]],
-      700,
-      [["lo", 0, { duration: 0.2 }]],
-      150,
+      [["d", 24, SHOOT], ["ls", 1, { ...BOUNCY, delay: 0.07 }], ["rs", 1, RELEASE]],
+      900,
+      [["lo", 0, { duration: 0.18 }]],
+      200,
     ],
     repeat: true,
   },
-  // they roll together, fuse and swell for a beat, and spring apart with it
+  // they roll together, speeding up, fuse and swell for a beat, and spring apart with it
   merge: {
     pose: REST,
     steps: [
       [["d", 0, { duration: 0.45, ease: IN }], ["cx", 32, { duration: 0.45, ease: IN }]],
       [["rs", 1.25, { duration: 0.3, ease: "easeIn" }], ["ls", 1.25, { duration: 0.3, ease: "easeIn" }]],
+      120,
       [["d", 24, BOUNCY], ["cx", 44, BOUNCY], ["rs", 1, RELEASE], ["ls", 1, RELEASE]],
-      600,
+      800,
     ],
     repeat: true,
   },
-  // one lens shrinks to nothing and the line snaps back; it fades back in (growing would be branch)
+  // one lens shrinks to nothing (quick, as exits are) and the line snaps back after it; it fades back in
+  // (growing would be branch)
   rm: {
     pose: REST,
     steps: [
-      [["ls", 0, { duration: 0.25, ease: "easeIn" }], ["d", 8, { ...SNAP, delay: 0.1 }]],
-      500,
+      [["ls", 0, { duration: 0.22, ease: "easeIn" }], ["d", 8, { ...SNAP, delay: 0.08 }]],
+      550,
       [["lo", 0, { duration: 0 }], ["ls", 1, { duration: 0 }], ["d", 24, { duration: 0 }]],
-      [["lo", 1, { duration: 0.45 }]],
-      600,
+      [["lo", 1, { duration: 0.45, ease: SETTLE }]],
+      800,
     ],
     repeat: true,
   },
   // moving between cards: no move of its own (the cartwheel was dropped), he holds the rest pose
   cd: { steps: [] },
-  // once: a dot pops into the pair and the line overshoots
+  // once: a dot pops into the right lens, then the line runs out and the left lens pops on its end, overshooting
   arriving: {
     steps: [
       [["rs", 0, { duration: 0 }], ["ls", 0, { duration: 0 }], ["d", 0, { duration: 0 }], ["cx", 32, { duration: 0 }], ["cy", 32, { duration: 0 }], ["phi", PI / 2, { duration: 0 }], ["hands", 0, { duration: 0 }], ["lo", 1, { duration: 0 }]],
-      [["rs", 1, SNAP], ["ls", 1, SNAP], ["d", 24, BOUNCY], ["cx", 44, BOUNCY]],
+      [["rs", 1, SNAP], ["d", 24, { ...BOUNCY, delay: 0.06 }], ["cx", 44, { ...BOUNCY, delay: 0.06 }], ["ls", 1, { ...SNAP, delay: 0.12 }]],
     ],
   },
-  // once: the pair pulls into one dot and goes
+  // once, and quicker than arriving: he gathers himself (a swell), pulls into one dot and goes
   leaving: {
     steps: [
-      [["d", 0, { duration: 0.25, ease: IN }], ["cx", 32, { duration: 0.25, ease: IN }], ["cy", 32, { duration: 0.25, ease: IN }], ["hands", 0, { duration: 0.15 }]],
-      [["rs", 0.35, { duration: 0.12 }], ["ls", 0, { duration: 0.12 }]],
-      [["rs", 0, { duration: 0.2, ease: "easeIn" }]],
+      [["rs", 1.12, { duration: 0.1, ease: "easeOut" }], ["ls", 1.12, { duration: 0.1, ease: "easeOut" }], ["hands", 0, { duration: 0.1 }]],
+      [["d", 0, { duration: 0.2, ease: IN }], ["cx", 32, { duration: 0.2, ease: IN }], ["cy", 32, { duration: 0.2, ease: IN }]],
+      [["rs", 0.35, { duration: 0.08 }], ["ls", 0, { duration: 0.08 }]],
+      [["rs", 0, { duration: 0.14, ease: "easeIn" }]],
     ],
   },
-  // once: a nod
+  // once: a nod, quick down, up past level, and settling
   success: {
     pose: REST,
-    steps: [[["cy", [32, 37, 32, 35, 32], { duration: 0.9, ease: "easeInOut" }]]],
+    steps: [[["cy", [32, 37, 30.8, 32.6, 32], { duration: 0.8, times: [0, 0.22, 0.55, 0.78, 1], ease: ["easeIn", OUT, "easeInOut", "easeOut"] }]]],
   },
-  // once: a small shake, then a slump, held
+  // once: a small shake that dies away, then a slow slump, held
   failure: {
     pose: REST,
     steps: [
-      [["cx", [44, 41.5, 46.5, 42.5, 45, 44], { duration: 0.5 }]],
-      [["cy", 35, spring.enter], ["phi", PI / 2 - 0.3, spring.enter], ["d", 22, spring.enter]],
+      [["cx", [44, 41.5, 46.5, 42.5, 45, 43.6, 44], { duration: 0.55, ease: "easeInOut" }]],
+      150,
+      [["cy", 35, { duration: 0.7, ease: SETTLE }], ["phi", PI / 2 - 0.3, { duration: 0.8, ease: SETTLE }], ["d", 22, { duration: 0.7, ease: SETTLE }]],
     ],
   },
 };
