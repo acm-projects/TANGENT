@@ -93,6 +93,8 @@ async function landNode(nodeId: string | null, fresh = false) {
     else if (meta.parent_id && s.nodesById[meta.parent_id]) s.addNode(meta);
     else return;
     s.setChats(nodeId, chats);
+  } catch {
+    // the card is gone (deleted, or dropped with a cancelled debate) or unreachable: nothing to put on the map
   } finally {
     landing.delete(nodeId);
   }
