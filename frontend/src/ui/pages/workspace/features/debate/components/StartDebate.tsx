@@ -86,11 +86,6 @@ export function StartDebate({ projectId, nodeId, onClose }: StartDebateProps) {
         void start();
       }}
     >
-      <Text
-        size="s"
-        hierarchy="tertiary"
-        content="State the motion. Counsel for and against argue it with papers to back them, and the bench scores the case. Its card goes on the board under this one straight away, and the judgment fills it in."
-      />
       <Frame gap="1">
         <Text
           as="span"
@@ -106,7 +101,7 @@ export function StartDebate({ projectId, nodeId, onClose }: StartDebateProps) {
             placeholder={
               cardTitle
                 ? `The motion before the court, e.g. a claim about "${cardTitle}"`
-                : "The motion before the court: a claim one side argues for and the other against"
+                : "A claim to argue for and against"
             }
             value={topic}
             maxLength={2000}

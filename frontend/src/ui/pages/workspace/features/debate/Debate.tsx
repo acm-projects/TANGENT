@@ -33,7 +33,7 @@ const SPEAKER: Record<string, string> = { for: "For", against: "Against", judge:
 const Stage = createContext<RefObject<HTMLElement | null>>({ current: null });
 
 const FAILED: Record<string, string> = {
-  expired: "This debate expired before it finished. Start a new one from the card.",
+  expired: "This debate expired. Start a new one from the card.",
 };
 
 /** Seconds per playback frame. */
@@ -293,7 +293,7 @@ function Court({ view, back }: { view: DebateView; back(): void }) {
               icon="block"
               showIcon
               label="Hold to end"
-              title="Throws the debate away and takes its card off the board. To keep a verdict, use Judge now."
+              title="Ends the debate and removes its card. Use Judge now to keep a verdict."
               commitTime={800}
               onHold={act(() => cancelDebate(view.id), "Could not end the debate.")}
             />

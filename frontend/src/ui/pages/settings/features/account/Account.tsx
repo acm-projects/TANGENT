@@ -65,7 +65,6 @@ export function Account() {
                 <Text as="span" size="xs" hierarchy="tertiary" content="Email" />
                 <Text size="s" hierarchy="secondary" content={state.account.email} />
               </Frame>
-              <Text size="xs" hierarchy="tertiary" content="Your photo and email come from your Google account." />
             </Section>
 
             <Section id="workspaces" title="Workspaces" note="Each workspace is a folder of cases on your dashboard.">
@@ -84,12 +83,11 @@ export function Account() {
               </Frame>
             </Section>
 
-            <Section id="appearance" title="Appearance" note="Light the board your way. Kept in this browser.">
+            <Section id="appearance" title="Appearance" note="Saved in this browser.">
               {/* a row like every other setting: what it is on the left, its switch on the right */}
               <Frame direction="row" justify="between" align="center" gap="4" className="account-row">
                 <Frame gap="0">
                   <Text as="h3" id="account-lighting" size="s" hierarchy="primary" content="Lighting" />
-                  <Text size="xs" hierarchy="tertiary" content="Day, night, or whatever your computer is set to." />
                 </Frame>
                 <LightingPicker labelledBy="account-lighting" />
               </Frame>
@@ -111,7 +109,7 @@ export function Account() {
               <Frame direction="row" justify="between" align="center" gap="4" className="account-row">
                 <Frame gap="0">
                   <Text size="s" hierarchy="primary" content="Delete account" />
-                  <Text size="xs" hierarchy="tertiary" content="Closes your file for good: every workspace and case goes with it." />
+                  <Text size="xs" hierarchy="tertiary" content="Deletes every workspace and case. This can't be undone." />
                 </Frame>
                 {/* TODO(backend): GET /auth/reauth/google needs a Bearer token, which a browser redirect can't carry, so this can't be reached yet. */}
                 <DangerButton size="s" icon="person_remove" label="Not available yet" showIcon disabled onHold={() => {}} />

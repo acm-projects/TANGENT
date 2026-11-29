@@ -198,17 +198,34 @@ export function GentDock() {
           <span role="status" className="gent-live">{busy ? status : (said?.label ?? "")}</span>
           {showing === "status" && <NowLine status={status} />}
           {showing === "ended" && said && <NowLine status={said.label} />}
-          <Input
-            ref={fieldRef}
-            aria-label={busy ? `Gent: ${status}. Tell him something while he works` : "Give Gent a task"}
-            placeholder={error ?? (busy ? status : "Ask Gent to look into…")}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={onKeyDown}
-            className="gent-field"
-            data-busy={busy || undefined}
-            data-tucked={showing ? true : undefined}
-          />
+          {/* typing while he works: his status shrinks to a small line over the field, so it's plain you're writing */}
+          <span className="gent-field-wrap" data-tucked={showing ? true : undefined}>
+            <AnimatePresence initial={false}>
+              {busy && !showing && mode === "pill" && (
+                <motion.span
+                  key="over"
+                  className="gent-field-over"
+                  title={status}
+                  initial={{ opacity: 0, y: 8, scale: 1.25 }}
+                  animate={{ opacity: 1, y: 0, scale: 1, transition: spring.lift }}
+                  exit={{ opacity: 0, y: 8, scale: 1.25, transition: { duration: 0.12 } }}
+                >
+                  {status}
+                </motion.span>
+              )}
+            </AnimatePresence>
+            <Input
+              ref={fieldRef}
+              aria-label={busy ? `Gent: ${status}. Tell him something while he works` : "Give Gent a task"}
+              placeholder={error ?? (busy ? "Tell Gent something…" : "Ask Gent to look into…")}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={onKeyDown}
+              className="gent-field"
+              data-busy={busy || undefined}
+              data-tucked={showing ? true : undefined}
+            />
+          </span>
           {controls && (
           <Frame direction="row" gap="0" align="center" className="gent-dock-actions">
             {busy && <Button hierarchy="tertiary" size="s" label="Stop Gent" icon="stop" showIcon showLabel={false} onClick={() => void stopTask()} />}
@@ -379,7 +396,7 @@ function Conversation({ turns, busy, open }: { turns: GentTurn[]; busy: boolean;
     <ol ref={listRef} className="gent-chat-history chat-history" aria-live="polite" aria-label="Conversation with Gent" onScroll={onScroll}>
       {turns.length === 0 && (
         <li className="gent-hint">
-          <Text size="s" content="Give me a research task. I work on the case: I plan in the Field Notes, branch, ask the cards, and tell you where the answers are." />
+          <Text size="s" content="Give me a research task. I'll plan, branch, and report back." />
         </li>
       )}
       {turns.map((t, i) =>
@@ -421,7 +438,6 @@ function GentTurnRows({ turn, index, live }: { turn: Extract<GentTurn, { role: "
       {turn.stopped && (
         <li className="gent-end">
           <span className="gent-end-label">Stopped</span>
-          <Text size="xs" className="gent-meta" content="Answers already being written still finish." />
         </li>
       )}
       {turn.error && (
@@ -532,7 +548,7 @@ function Step({ step }: { step: GentStep }) {
     body = <Text size="xs" className="tool-row-body" content={step.text} />;
   } else if (step.name === "think") {
     label = THINK_LABEL[step.depth ?? "quick"];
-    body = <Text size="xs" className="tool-row-body" content={step.reasoning || (pending ? "Thinking…" : "This model keeps its reasoning to itself.")} />;
+    body = <Text size="xs" className="tool-row-body" content={step.reasoning || (pending ? "Thinking…" : "Reasoning hidden by this model.")} />;
   } else {
     // running, the row says what he's doing in the pill's words, lower-case like the brief it becomes; cut off by
     // the run ending, it says so, without the "…"

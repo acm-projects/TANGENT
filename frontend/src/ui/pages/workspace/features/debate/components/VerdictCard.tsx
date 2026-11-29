@@ -68,7 +68,7 @@ export function VerdictCard({ nodeId, inCourt = false }: { nodeId: string; inCou
       ? `You chose ${SIDE[result.winner]}`
       : `${SIDE[result.winner]} wins${result.confidence < 0.65 ? ", narrowly" : ""}`;
   const subline = contested
-    ? "Genuinely unsettled. The two sides came out close, and these are the questions that would decide it."
+    ? "Too close to call. These questions would decide it."
     : picked && judge && judge !== result.winner
       ? `The judge would have picked ${SIDE[judge] ?? "neither side"}.`
       : `Confidence ${pct(result.confidence)}`;
@@ -291,7 +291,6 @@ function Branches({ nodeId, initial, inCourt }: { nodeId: string; initial: Debat
     <Frame gap="2" className="verdict-branches">
       <Frame gap="0">
         <Text as="h4" size="s" hierarchy="primary" className="verdict-headline" content="Matters left open" />
-        <Text size="xs" hierarchy="tertiary" content="The court couldn't settle these. Each one you pick becomes a card beside it." />
       </Frame>
       <Frame as="ol" gap="2">
         {branches.map((b) => {

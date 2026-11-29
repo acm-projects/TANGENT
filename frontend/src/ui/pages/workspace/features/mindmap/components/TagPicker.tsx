@@ -49,7 +49,6 @@ export function TagPicker({ tag, onTag, onClose }: {
   if (naming) {
     return (
       <Frame gap="4" className="tag-picker">
-        <Text size="s" hierarchy="tertiary" content="What each colour means in this case. Leave one blank to keep it spare." />
         <Frame as="ol" gap="2" className="tag-picker-list">
           {COLORS.map((color) => (
             <Frame as="li" direction="row" gap="3" align="center" key={color} className="tag-picker-row">
