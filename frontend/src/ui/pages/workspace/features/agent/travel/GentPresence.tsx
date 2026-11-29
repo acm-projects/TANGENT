@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { InkSpill } from "@/ui/library";
+import { InkPanel, InkSpill } from "@/ui/library";
 import { InkSurface, onInkFrame, reducedMotion } from "@/ui/library/primitives/Ink/ink";
 import { cancelIdle, whenIdle } from "@/ui/library/primitives/Ink/InkLayer";
 import { useGentStore } from "@/store/gentStore";
@@ -117,7 +117,10 @@ function Outline({ host, layer, seed, phase, since, state }: OutlineProps) {
         )}
         <canvas ref={canvasRef} className="gent-outline" />
         <span ref={perchRef} className="gent-perch" data-phase={phase}>
-          <GentAvatar state={state} />
+          {/* a drop of the same living ink as the pool on the card, so he reads as part of it */}
+          <InkPanel className="gent-perch-ink" radius={999} seed={seed}>
+            <GentAvatar state={state} />
+          </InkPanel>
         </span>
       </span>
       {createPortal(<span ref={arrowRef} className="gent-offscreen" hidden aria-hidden />, layer)}

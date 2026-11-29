@@ -38,14 +38,14 @@
   z-index: -1;
 }
 
-/* perched on the top centre, where the dot landed: as big as the dock's circle, so he reads at a glance */
+/* perched on the top centre, where the dot landed, sunk into the card's edge: as big as the dock's circle */
 .gent-perch {
   position: absolute;
   z-index: 2;
   top: 0;
   left: 50%;
   --unzoom: 1; /* GentPresence sets the real one inline */
-  translate: -50% -78%;
+  translate: -50% -55%;
   scale: 0;
   transition: scale var(--motion-fast) var(--ease-out);
 }
@@ -59,18 +59,21 @@
   transition: scale var(--motion-spring) var(--ease-spring);
 }
 
-.gent-perch .gent-avatar {
+/* the dock's circle, on the card: a round drop of his ink with him in white, sized against the map's zoom. No
+   shadow: it's the same ink as the pool spilled on the card, so the two read as one. */
+.gent-perch-ink {
   display: block;
-  /* the dock's circle, on the card: a round panel of his ink with him in white, unzoomed so the map's zoom
-     doesn't shrink him */
-  --avatar-ink: var(--on-gent-ink);
   box-sizing: border-box;
   width: calc(2.5rem * var(--unzoom));
   height: calc(2.5rem * var(--unzoom));
   padding: calc(0.3rem * var(--unzoom));
-  border-radius: var(--radius-full);
-  background: var(--gent-ink);
-  box-shadow: var(--shadow-floating);
+}
+
+.gent-perch .gent-avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  --avatar-ink: var(--on-gent-ink);
 }
 
 /* where he went, when that's off screen: a blue arrowhead on the edge, pointing at him */

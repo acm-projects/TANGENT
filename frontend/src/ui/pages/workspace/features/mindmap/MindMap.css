@@ -269,6 +269,9 @@
   box-shadow: var(--shadow-pin);
   pointer-events: none;
   transition: background-color var(--motion-base) var(--ease-out);
+  /* torn paper clips its ::after to the tear; the pin sits half off the paper, so it opts out */
+  clip-path: none;
+  mask: none;
 }
 
 .mindmap-node:is([data-state="path"], [data-state="selected"])::after {
