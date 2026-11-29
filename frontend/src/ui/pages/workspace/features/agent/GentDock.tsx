@@ -168,7 +168,7 @@ export function GentDock() {
             the chat and down to close it */}
         {/* always mounted, so leaving the dock fades it out (the dock turns back into the circle at once) */}
         {(
-          <InkPanel as="div" inked={home} radius={9} seed={9} className="gent-grip-tab" data-shown={(hovered && mode !== "circle") || undefined}>
+          <InkPanel as="div" inked={home} radius={18} seed={9} className="gent-grip-tab" data-shown={(hovered && mode !== "circle") || undefined}>
             <button
               type="button"
               className="gent-grip"
@@ -187,7 +187,7 @@ export function GentDock() {
                 window.addEventListener("pointerup", off);
               }}
             >
-              <Icon icon={chatOpen ? "keyboard_arrow_down" : "keyboard_arrow_up"} size="xs" />
+              <Icon icon={chatOpen ? "keyboard_arrow_down" : "keyboard_arrow_up"} size="m" />
             </button>
           </InkPanel>
         )}

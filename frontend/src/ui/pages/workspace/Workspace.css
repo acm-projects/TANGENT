@@ -109,7 +109,8 @@
   display: grid;
   /* one bottom row: the dock centred in the board's space, the Field Notes in the right corner */
   grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto;
-  padding: var(--space-2) var(--space-2) var(--space-4);
+  /* the bottom clears the tab that hangs under Gent's dock (GentDock.css) */
+  padding: var(--space-2) var(--space-2) calc(var(--space-4) + 0.5rem);
   pointer-events: none;
   /* the dock's open chat sizes itself to this layer's height (GentDock.css) */
   container: gent-layer / size;
