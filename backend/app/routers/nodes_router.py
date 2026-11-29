@@ -307,8 +307,10 @@ async def _load_path(
 _background_tasks: set = set()
 
 NAMING_MODEL = "nvidia/nemotron-3.5-lightning:free"  # always the free variant: a title isn't worth paying for
-NAMING_PROMPT = ("Name this research card from the first message sent to it. Reply with the title only: 2 to 6 words, "
-                 "title case, no quotes, no trailing punctuation.")
+# the message goes in fenced as data: asked plainly, the model answers it instead of naming it
+NAMING_PROMPT = ("You write titles for cards in a research map. You never answer or discuss the message: you only name "
+                 "it. Make it plain and descriptive, built from the key terms in the message itself (not catchy, no new "
+                 "ideas). Reply with one title of 2 to 6 words in title case, nothing else.")
 NAMING_TIMEOUT_S = 15  # Gent waits on it before asking: past this the card takes the fallback
 TITLE_CHARS = 60
 FALLBACK_CHARS = 40  # the message's opening, the title when naming fails
@@ -329,8 +331,9 @@ async def name_node(user_id: UUID, node_id: UUID, user_text: str, emit=None) -> 
     async def ask() -> str:
         out = ""
         async for event in stream_openrouter(
-                [{"role": "system", "content": NAMING_PROMPT}, {"role": "user", "content": user_text[:2000]}],
-                NAMING_MODEL, exact_model=True, reasoning={"effort": "low"}):
+                [{"role": "system", "content": NAMING_PROMPT},
+                 {"role": "user", "content": f"Message:\n<<<\n{user_text[:2000]}\n>>>\n\nTitle for this card:"}],
+                NAMING_MODEL, exact_model=True, reasoning={"enabled": False}):  # thinking: ~5s a title, none: ~0.5s
             if "error" in event:
                 raise RuntimeError(event["error"])
             out += event.get("text", "")
