@@ -34,7 +34,8 @@ import "./GentDock.css";
  *   idle      the circle, Gent in his socket, the ink barely moving
  *   working   the pill: what he's doing now in his own type, each move springing in (no icons: his avatar will act it out)
  *   waiting   his questions pop up out of the pill (GentAsk)
- *   finished  a rubber stamp pressed on the pill (report in, stopped, couldn't finish) until you open the chat */
+ *   finished  done: back to his circle (he nods); stopped or couldn't finish: said on the pill, as plain text,
+ *             until you open the chat */
 
 type Mode = "circle" | "pill" | "chat";
 
@@ -54,14 +55,16 @@ export function GentDock() {
   const dockRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
   const socket = useGentStation<HTMLSpanElement>(HOME);
-  // how his last task ended, stamped on the pill until the chat is opened or he starts again
+  // how his last task ended (his avatar acts it out); a stop or a failure is also said on the pill until the chat is
+  // opened or he starts again, while a finished task needs no word
   const outcome = useOutcome(busy, status, chatOpen);
+  const said = outcome?.kind === "done" ? null : outcome;
   // At rest he waits half under the board's edge (GentDock.css); pointing lifts him a little, and only a click (or
-  // keyboard focus) brings the pill up to type in. His work, questions and stamp bring it up on their own.
-  const mode: Mode = chatOpen ? "chat" : focused || text || busy || asking || outcome ? "pill" : "circle";
+  // keyboard focus) brings the pill up to type in. His work, questions and a stop or failure bring it up on their own.
+  const mode: Mode = chatOpen ? "chat" : focused || text || busy || asking || said ? "pill" : "circle";
   const panelRef = useRef<HTMLElement>(null);
-  // the pill shows his status (or his stamp) in place of the field until you go to type
-  const showing = mode === "pill" && !focused && !text ? (busy ? "status" : outcome ? "stamp" : null) : null;
+  // the pill shows his status (or how it ended) in place of the field until you go to type
+  const showing = mode === "pill" && !focused && !text ? (busy ? "status" : said ? "ended" : null) : null;
   // the bar's buttons are there only while the dock is hovered or focused: at rest the pill shrinks to Gent and his status
   const controls = hovered || focused;
   useSpringWidth(panelRef, `${mode}:${status}:${controls}:${showing}`);
@@ -192,23 +195,9 @@ export function GentDock() {
           <span ref={socket} className="gent-socket" data-home={home || undefined} data-phase={phase}>
             <GentAvatar state={!busy && outcome?.kind === "done" ? "success" : !busy && outcome?.kind === "error" ? "failure" : state} near={near} size={30} />
           </span>
-          <span role="status" className="gent-live">{busy ? status : (outcome?.label ?? "")}</span>
+          <span role="status" className="gent-live">{busy ? status : (said?.label ?? "")}</span>
           {showing === "status" && <NowLine status={status} />}
-          <AnimatePresence>
-            {showing === "stamp" && outcome && (
-              <motion.span
-                key={outcome.kind}
-                className="gent-stamp"
-                data-outcome={outcome.kind}
-                // pressed down onto the pill (not from so high that the pill's edge cuts it off)
-                initial={{ opacity: 0, scale: 1.6, rotate: -14 }}
-                animate={{ opacity: 1, scale: 1, rotate: -5, transition: spring.pin }}
-                exit={{ opacity: 0, scale: 0.6, transition: spring.lift }}
-              >
-                {outcome.label}
-              </motion.span>
-            )}
-          </AnimatePresence>
+          {showing === "ended" && said && <NowLine status={said.label} />}
           <Input
             ref={fieldRef}
             aria-label={busy ? `Gent: ${status}. Tell him something while he works` : "Give Gent a task"}
@@ -428,16 +417,16 @@ function GentTurnRows({ turn, index, live }: { turn: Extract<GentTurn, { role: "
           </li>
         ))}
       {turn.reply && <MessageBubble message={{ role: "assistant", content: turn.reply, seq: index, created_at: "" }} markdown={REPORT_MARKDOWN} />}
-      {/* how the run ended, stamped as on the pill, with the why beside it */}
+      {/* how the run ended, with the why beside it */}
       {turn.stopped && (
         <li className="gent-end">
-          <span className="gent-stamp" data-outcome="stopped">Stopped</span>
+          <span className="gent-end-label">Stopped</span>
           <Text size="xs" className="gent-meta" content="Answers already being written still finish." />
         </li>
       )}
       {turn.error && (
         <li className="gent-end">
-          <span className="gent-stamp" data-outcome="error">Couldn&apos;t finish</span>
+          <span className="gent-end-label">Couldn&apos;t finish</span>
           <Text role="alert" size="xs" className="gent-error" content={turn.error} />
         </li>
       )}

@@ -534,7 +534,7 @@
   clip-path: inset(-4px round var(--dock-round));
 }
 
-/* the field steps aside while his status or his stamp shows; still focusable, and back as soon as you go to type */
+/* the field steps aside while his status or how he ended shows; still focusable, and back as soon as you go to type */
 .gent-dock .gent-field[data-tucked] {
   flex: 0 0 0;
   min-width: 0;
@@ -588,32 +588,6 @@
   to {
     rotate: 1turn;
   }
-}
-
-/* finished: a rubber stamp pressed on the pill, the board's stamp, in his pale ink */
-.gent-stamp {
-  flex: none;
-  margin-inline: var(--space-2) var(--space-3);
-  padding: 0.15em 0.65em;
-  border: 2px solid currentColor;
-  border-radius: var(--radius-sm);
-  color: var(--dock-fg);
-  font-family: var(--font-stamp);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  /* the stamp's ink takes unevenly, like the cards' */
-  mask-image: var(--texture-grain), linear-gradient(#000, #000);
-  mask-composite: exclude;
-}
-
-.gent-stamp[data-outcome="stopped"] {
-  border-style: dashed;
-}
-
-.gent-stamp[data-outcome="error"] {
-  color: var(--dock-alert);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -727,7 +701,7 @@
   color: var(--color-text-muted);
 }
 
-/* how a run ended, in the conversation: the pill's stamp pressed into his ink, the reason beside it */
+/* how a run ended, in the conversation: said plainly, the reason beside it */
 .gent-end {
   display: flex;
   align-items: center;
@@ -735,17 +709,10 @@
   padding-inline-start: var(--space-1);
 }
 
-.gent-end .gent-stamp {
-  margin: 0;
-  rotate: -4deg;
-  animation: gent-stamp-press var(--motion-spring) var(--ease-spring) backwards;
-}
-
-@keyframes gent-stamp-press {
-  from {
-    scale: 1.6;
-    opacity: 0;
-  }
+.gent-end-label {
+  color: var(--dock-fg);
+  font-family: var(--font-heading);
+  font-size: var(--font-size-s);
 }
 
 .gent-end .gent-meta {
@@ -758,12 +725,6 @@
   font-family: var(--font-heading);
   font-size: var(--font-size-m);
   line-height: 1.4;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gent-end .gent-stamp {
-    animation: none;
-  }
 }
 
 /* the earlier moves of a long run, one click away, above the latest ones */
