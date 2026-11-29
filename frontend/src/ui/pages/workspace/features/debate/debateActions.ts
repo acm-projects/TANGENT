@@ -58,11 +58,14 @@ function follow(debateId: string, quiet = false) {
     signal: controller.signal,
     onEvent: (event) => {
       if (useDebateStore.getState().view?.id !== debateId) return;
+      const before = useDebateStore.getState().view?.nodeId ?? null;
       useDebateStore.getState().dispatch({ type: "event", event });
       const nodeId = useDebateStore.getState().view?.nodeId ?? null;
-      // the card is made when the debate starts: it goes on the map as soon as we know it, and is read again
-      // when the verdict fills it in
-      if (event.name === "completed") void landNode(nodeId, true);
+      // the card is made when the debate starts: it goes on the map as soon as we know it. The verdict lands on a
+      // card of the worker's own, which takes the start card's place (the server takes that one off too)
+      if (event.name === "completed" || (event.name === "done" && nodeId !== before)) {
+        void landNode(nodeId, true).then(() => swapCard(before, nodeId));
+      }
       else if (event.name === "state") void landNode(nodeId);
       else if (event.name === "done") dropCard(nodeId, (event.data as { status?: string }).status);
     },
@@ -98,6 +101,16 @@ async function landNode(nodeId: string | null, fresh = false) {
   } finally {
     landing.delete(nodeId);
   }
+}
+
+/** The verdict's card has landed: the start card, still in court, comes off the board, and a pick on it moves over. */
+function swapCard(start: string | null, verdict: string | null) {
+  if (!start || !verdict || start === verdict) return;
+  const s = useTreeStore.getState();
+  if (s.nodesById[start]?.status !== IN_COURT) return;
+  const picked = s.activeNodeId === start;
+  s.removeNode(start);
+  if (picked && useTreeStore.getState().nodesById[verdict]) useTreeStore.getState().setActive(verdict);
 }
 
 /** Ended without a verdict (ended by the user, or failed): the server took its card off the board, so take it off

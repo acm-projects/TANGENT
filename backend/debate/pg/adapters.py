@@ -94,8 +94,9 @@ class PgWriter:
                 return str(done)
             chats = render_chats(d["topic"], payload, {"for": d["for_model"], "against": d["against_model"], "judge": d["judge_model"]})
             title = node_title(payload, d["topic"])
-            # The card made when the debate started gets the verdict. Without one (a debate started before cards came
-            # at the start, or its card deleted meanwhile), a new card goes where it would have.
+            # A debate that recorded its card in result_node_id (from before store.IN_COURT_CARD) gets the verdict on
+            # it. Otherwise the verdict gets a card of its own, as the deployed worker does too, and the API takes the
+            # start card off the board (store.drop_unfinished_card).
             node_id = d["result_node_id"]
             filled = node_id is not None and (
                 await s.execute(

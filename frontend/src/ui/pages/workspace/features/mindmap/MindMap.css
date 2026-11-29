@@ -174,11 +174,9 @@
   color: var(--color-text-secondary);
 }
 
-/* picked: ringed in the user's red, a little clear of the card (its lift, scale and straightening are in MindMapNode.tsx) */
+/* picked: no ring. It lifts, straightens and grows (MindMapNode.tsx), and its pin and string are the user's red */
 .mindmap-node[data-state="selected"] {
   color: var(--color-text);
-  outline: 2px solid var(--color-string);
-  outline-offset: 5px;
 }
 
 .mindmap-node:hover {
