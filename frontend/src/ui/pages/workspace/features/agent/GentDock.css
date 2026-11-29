@@ -439,8 +439,18 @@
   animation: none;
 }
 
-.gent-dock [data-ui="panel"][data-component="button"].gent-send:hover:not(:disabled, :active) {
+.gent-dock [data-ui="panel"][data-component="button"].gent-send:hover:not(:disabled, :active, [data-stop]) {
   background: var(--slip-light);
+}
+
+/* the stop variation: the dock's own ink colour, so it reads as "halt" without the send's paper */
+.gent-dock [data-ui="panel"][data-component="button"].gent-send[data-stop] {
+  background: color-mix(in srgb, var(--dock-fg) 22%, transparent);
+  color: var(--dock-fg);
+}
+
+.gent-dock [data-ui="panel"][data-component="button"].gent-send[data-stop]:hover:not(:active) {
+  background: color-mix(in srgb, var(--dock-fg) 32%, transparent);
 }
 
 .gent-dock[data-mode="chat"][data-inked="true"] {

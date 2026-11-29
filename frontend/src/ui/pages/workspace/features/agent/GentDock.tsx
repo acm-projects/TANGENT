@@ -237,8 +237,13 @@ export function GentDock() {
           />
           {controls && (
           <Frame direction="row" gap="0" align="center" className="gent-dock-actions">
-            {busy && <Button hierarchy="tertiary" size="s" label="Stop Gent" icon="stop" showIcon showLabel={false} onClick={() => void stopTask()} />}
-            <Button hierarchy="primary" label={busy ? "Tell Gent" : "Send to Gent"} icon="arrow_upward" showIcon showLabel={false} disabled={!text.trim() || !model} onClick={submit} className="message-field-send gent-send" />
+            {/* one button, as in the card composer: while he works and nothing is typed, it stops him (keyed, so the
+                swap stamps the new one in) */}
+            {busy && !text.trim() ? (
+              <Button key="stop" hierarchy="primary" label="Stop Gent" icon="stop" showIcon showLabel={false} onClick={() => void stopTask()} className="message-field-send gent-send" data-stop />
+            ) : (
+              <Button key="send" hierarchy="primary" label={busy ? "Tell Gent" : "Send to Gent"} icon="arrow_upward" showIcon showLabel={false} disabled={!text.trim() || !model} onClick={submit} className="message-field-send gent-send" />
+            )}
           </Frame>
           )}
         </div>
