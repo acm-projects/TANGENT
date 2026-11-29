@@ -930,11 +930,11 @@
   min-width: 11rem;
 }
 
-/* the grip: a tab of the dock's own material (his ink, or paper out in the tree) sunk a little into its top edge, so
+/* the grip: a tab of the dock's own material (his ink, or paper out in the tree) centred on its top edge, so
  * dock and tab read as one shape */
 .gent-dock .gent-grip-tab {
   position: absolute;
-  top: calc(-1.25rem + 3px);
+  top: -0.625rem;
   left: 50%;
   translate: -50% 0;
   z-index: 0;
@@ -956,7 +956,7 @@
   place-items: center;
   width: 100%;
   height: 100%;
-  padding: 0 0 3px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--dock-soft);
