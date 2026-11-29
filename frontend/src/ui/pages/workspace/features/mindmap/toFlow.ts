@@ -4,6 +4,10 @@ import type { TreeState } from "@/store/treeStore";
 import { selectExhibits, selectThread } from "@/store/treeStore";
 import { caseLayout } from "@/store/layout";
 
+/** The id tag of a compact card still being written (nodeActions.compactNode): its string marches until it lands. */
+export const COMPACTING_TAG = "compact:";
+const compacting = (id: string) => id.startsWith(`pending:${COMPACTING_TAG}`);
+
 /**
  * The ReactFlow adapter: tree structure in, React Flow nodes and edges out.
  * (Listed as a blocking open item in DEVELOPMENT.md §6.)
@@ -112,6 +116,7 @@ export function toFlow(s: StructureSlice): { nodes: MindMapFlowNode[]; edges: Ed
         target: id,
         type: "string",
         className: onPath ? "mindmap-edge mindmap-edge-path" : "mindmap-edge",
+        ...(compacting(id) && { data: { working: true } }),
       });
     }
   }

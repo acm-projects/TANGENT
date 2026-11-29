@@ -2,6 +2,7 @@ import { api, forkedProjectIdOf } from "@/api";
 import type { ForkInfo } from "@/api";
 import type { NodeMeta, NodeTag } from "@/api/types";
 import { useDebateStore } from "@/store/debateStore";
+import { COMPACTING_TAG } from "./toFlow";
 import { selectIsLeaf, useTreeStore } from "@/store/treeStore";
 
 /* The map's per-node actions, shared with the chat's "branch" button.
@@ -63,6 +64,8 @@ const PENDING = "pending:";
 /** A fork the server hasn't confirmed yet: it can't be sent to or forked until it has a real id.
  * Deleting it is queued instead (deleteNode). */
 export const isPending = (nodeId: string | null) => Boolean(nodeId?.startsWith(PENDING));
+// a compact card still being written (toFlow marches its string until the summary lands)
+const COMPACTING = `${PENDING}${COMPACTING_TAG}`;
 
 /** Placeholders deleted before the server answered: each waits for the real node (or null if none was made). */
 const queuedDeletes = new Map<string, (node: NodeMeta | null) => void>();
@@ -436,8 +439,41 @@ async function withCompactCard(compact: NodeMeta) {
 /** Compact a card: its model summarises the thread down to it into a new compact card under it, which is selected,
  * so the conversation goes on from the summary. Not optimistic: the summary is the model's to write. */
 export async function compactNode(nodeId: string) {
-  const res = await api.nodes.compact(nodeId);
-  if (res.fork) return switchToFork(res.fork, res.node.id);
+  // the card goes on the board at once, its string marching while the model writes the summary
+  const store = useTreeStore.getState();
+  const parent = store.nodesById[nodeId];
+  const tempId = COMPACTING + crypto.randomUUID();
+  if (parent) {
+    const siblings = store.childrenByParent[nodeId] ?? [];
+    store.addNode({
+      ...parent,
+      id: tempId,
+      parent_id: nodeId,
+      fork_index: Math.max(-1, ...siblings.map((id) => store.nodesById[id]?.fork_index ?? 0)) + 1,
+      node_type: "compact",
+      title: "Compacting…",
+      summary: null,
+      created_at: new Date().toISOString(),
+      attachment_kinds: [],
+      merge_source_ids: [],
+      tokens: 0,
+      tag: null,
+    });
+  }
+  let res;
+  try {
+    res = await api.nodes.compact(nodeId);
+  } catch (e) {
+    useTreeStore.getState().removeNode(tempId);
+    throw e;
+  }
+  if (res.fork) {
+    useTreeStore.getState().removeNode(tempId);
+    return switchToFork(res.fork, res.node.id);
+  }
+  // the real card takes the placeholder's place (it already pinned in), then the tree is re-read
+  confirmedForks.add(res.node.id);
+  useTreeStore.getState().replaceNode(tempId, res.node);
   await withCompactCard(res.node);
   useTreeStore.getState().setActive(res.node.id);
 }

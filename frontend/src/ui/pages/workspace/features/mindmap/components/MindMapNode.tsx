@@ -277,7 +277,15 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
         // pressed onto its pin as it's picked
         whileTap={asking ? undefined : { y: 0, scale: 0.97, rotate: 0, transition: spring.lift }}
         transition={{ ...spring.pin, delay: stagger ? Math.max(0, positionAbsoluteY / ROW_HEIGHT) * 0.12 : 0 }}
+        className="mindmap-node-body"
       >
+        {/* a compact card is the thread above pressed into one: the sheets it was pressed from fan out under it */}
+        {data.compact && (
+          <span className="mindmap-node-stack" aria-hidden="true">
+            <span />
+            <span />
+          </span>
+        )}
         <Panel
           // a card asking its question holds the choices and Answer button, which can't sit inside a <button>
           {...(asking
@@ -301,7 +309,7 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
           data-question={data.question || undefined}
           data-compact={data.compact || undefined}
           data-tagged={data.tag ? true : undefined}
-          data-thinking={thinking || summing || undefined}
+          data-thinking={thinking || summing || (data.compact && isPending(id)) || undefined}
           data-dragging={drag.dragging || undefined}
           data-drag-action={drag.action ?? undefined}
           data-merge-from={merge.from === id || undefined}
@@ -334,13 +342,7 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
           {data.tag && <TagMark shape={data.tag.shape} color={data.tag.color} mark={tagMark(data.tag.color, tagName)} className="mindmap-node-tagmark" data-shape={data.tag.shape} role="img" aria-label={`Tagged: ${tagName || data.tag.color}`} />}
           {!data.hasParent && <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="The case" />}
           {data.compact && (
-            <>
-              <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="Compacted" />
-              {/* the thread above, pressed into one summary: the conversation starts afresh from here */}
-              <Frame as="span" gap="0" className="mindmap-node-seal" aria-label="A compacted thread" role="img">
-                <Icon icon="compress" size="m" />
-              </Frame>
-            </>
+            <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content={isPending(id) ? "Compacting" : "Compacted"} />
           )}
           {data.debate && (
             <>

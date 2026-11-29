@@ -290,6 +290,13 @@ export async function mock(request: Request, path: string[]): Promise<Response> 
         ["done", { model: n.model, content: answer, usage: { prompt_tokens: 600, completion_tokens: 300, total_tokens: 900 } }],
       ]);
     }
+    if (c === "compact") {
+      await new Promise((r) => setTimeout(r, 3500)); // the model writing the summary
+      const child = node(newId("n"), n.project_id, b, nextFork(b), `Summary: ${n.title ?? "this thread"}`);
+      child.node_type = "compact";
+      child.chats = [{ role: "assistant", content: "The thread so far, pressed into one record (mock).", seq: 0, created_at: now() }];
+      return json({ node: meta(child), fork: null });
+    }
     if (c === "fork") {
       const child = node(newId("n"), n.project_id, b, nextFork(b), null);
       return json({ ...meta(child), fork: null });

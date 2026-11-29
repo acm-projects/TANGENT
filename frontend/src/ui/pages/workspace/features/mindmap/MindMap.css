@@ -545,7 +545,66 @@
 }
 
 
-/* A compact card is manila stock (the Panel's stock, MindMapNode.tsx) with a seal like the verdict's. */
+/* A compact card is manila stock (the Panel's stock, MindMapNode.tsx): the thread above pressed into one card. The
+ * sheets it was pressed from fan out under it, squared off, so it reads as a bundle at a glance. */
+.mindmap-node-body {
+  position: relative;
+  isolation: isolate; /* the sheets go under the card's own paper (the Panel's ::before), not under the board */
+}
+
+.mindmap-node-stack,
+.mindmap-node-stack > span {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mindmap-node-stack {
+  z-index: -1;
+}
+
+.mindmap-node-stack > span {
+  border: 1px solid var(--color-border-on-paper);
+  background: var(--texture-grain), var(--color-card-alt);
+  box-shadow: 0 1px 2px var(--color-string-shadow);
+  transition: translate var(--motion-base) var(--ease-out), rotate var(--motion-base) var(--ease-out);
+}
+
+.mindmap-node-stack > span:first-child {
+  translate: 7px 9px;
+  rotate: 3deg;
+}
+
+.mindmap-node-stack > span:last-child {
+  translate: -6px 5px;
+  rotate: -2.5deg;
+  filter: brightness(0.97);
+}
+
+/* picked or hovered, the bundle fans a little wider */
+.mindmap-node-wrap:hover .mindmap-node-stack > span:first-child,
+.mindmap-node-body:has([data-state="selected"]) .mindmap-node-stack > span:first-child {
+  translate: 9px 12px;
+  rotate: 4.5deg;
+}
+
+.mindmap-node-wrap:hover .mindmap-node-stack > span:last-child,
+.mindmap-node-body:has([data-state="selected"]) .mindmap-node-stack > span:last-child {
+  translate: -8px 7px;
+  rotate: -4deg;
+}
+
+/* the string to a compact card still being written: dotted, marching down to it (StringEdge) */
+.mindmap .mindmap-edge .react-flow__edge-path[data-working] {
+  stroke: var(--color-text-secondary);
+  stroke-dasharray: 2 6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mindmap .mindmap-edge .react-flow__edge-path[data-working] {
+    animation: drag-action-march var(--motion-slow) linear infinite;
+  }
+}
 
 /* ── the hover actions ────────────────────────────────────── */
 

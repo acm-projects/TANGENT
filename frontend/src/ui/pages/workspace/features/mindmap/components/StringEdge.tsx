@@ -14,7 +14,7 @@ const GAP = 8;
 /** How far below the child's top edge its pin head sits (MindMap.css .mindmap-node::before). */
 const PIN = 4;
 
-export function StringEdge({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition }: EdgeProps) {
+export function StringEdge({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data }: EdgeProps) {
   // Strings always run down the tree: out of a card's bottom, into the next one's pin.
   const [sy, ty] = [sourceY + GAP, targetY + PIN];
   const [path] = getBezierPath({ sourceX, sourceY: sy, sourcePosition, targetX, targetY: ty, targetPosition });
@@ -23,8 +23,13 @@ export function StringEdge({ sourceX, sourceY, targetX, targetY, sourcePosition,
   const landing = stagger ? { "data-landing": true, style: { "--string-delay": `${Math.max(0, sourceY / ROW_HEIGHT) * 0.12}s` } as CSSProperties } : {};
   return (
     <>
-      {/* pathLength 1 lets CSS draw it with a dash of 1, whatever its real length */}
-      <path d={path} pathLength={1} {...landing} className="react-flow__edge-path" />
+      {data?.working ? (
+        // a card still being made (a compact being written): a dotted string marching down to it, in real px
+        <path d={path} data-working className="react-flow__edge-path" />
+      ) : (
+        // pathLength 1 lets CSS draw it with a dash of 1, whatever its real length
+        <path d={path} pathLength={1} {...landing} className="react-flow__edge-path" />
+      )}
       <circle cx={sourceX} cy={sy} r={3} {...landing} className="mindmap-string-end" />
     </>
   );
