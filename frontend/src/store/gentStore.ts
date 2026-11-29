@@ -97,9 +97,12 @@ export interface GentState {
   model: string;
   /** questions Gent put on the dock (ask_user), waiting for the user's answers */
   asking: { id: string; questions: GentQuestion[] } | null;
+  /** the board follows him: each card he goes to is picked (its chat opens, the camera centres it), from the start
+   * of a task until the user moves the board or picks a card themselves */
+  following: boolean;
 }
 
-const EMPTY: Omit<GentState, "showNudges" | "model"> = { projectId: null, turns: [], notes: [], shownNotes: [], cwd: null, busy: false, asking: null };
+const EMPTY: Omit<GentState, "showNudges" | "model"> = { projectId: null, turns: [], notes: [], shownNotes: [], cwd: null, busy: false, asking: null, following: false };
 
 function lastGent(turns: GentTurn[]): [GentTurn[], Extract<GentTurn, { role: "gent" }>] {
   const last = turns[turns.length - 1];
@@ -197,9 +200,9 @@ export function reduce(s: GentState, e: GentEvent): GentState {
     case "notes":
       return { ...s, notes: e.notes };
     case "done":
-      return { ...s, turns: ended(s.turns, { stopped: e.stopped || undefined }), notes: e.notes, busy: false, asking: null };
+      return { ...s, turns: ended(s.turns, { stopped: e.stopped || undefined }), notes: e.notes, busy: false, asking: null, following: false };
     case "error":
-      return { ...s, turns: ended(s.turns, { error: e.message }), busy: false, asking: null };
+      return { ...s, turns: ended(s.turns, { error: e.message }), busy: false, asking: null, following: false };
     case "tree":
     case "fork":
     case "node_start":
@@ -253,6 +256,8 @@ interface GentActions {
   /** the user's edit (or the ids the server gave it): shown at once */
   setNotes(notes: GentNote[]): void;
   clear(): void;
+  /** the board stops (or starts) following him */
+  setFollowing(on: boolean): void;
 }
 
 export const useGentStore = create<GentState & GentActions>()((set, get) => {
@@ -278,6 +283,7 @@ export const useGentStore = create<GentState & GentActions>()((set, get) => {
       if (next !== get()) commit(next);
     },
     setNotes: (notes) => commit({ notes, shownNotes: notes }),
+    setFollowing: (following) => get().following !== following && set({ following }),
     clear: () => commit({ turns: [], notes: [], shownNotes: [], cwd: null }),
   };
 });

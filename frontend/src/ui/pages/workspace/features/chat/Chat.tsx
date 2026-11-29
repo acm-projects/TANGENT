@@ -2,7 +2,7 @@
 
 import { type CSSProperties, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useChatLayout } from "@/store/chatLayout";
-import { selectIsLeaf, useTreeStore } from "@/store/treeStore";
+import { useTreeStore } from "@/store/treeStore";
 import { Button, Frame, Icon, Loading, Panel, Text } from "@/ui/library";
 import { UNTITLED, UNTITLED_MERGE } from "../mindmap/toFlow";
 import { useSearchHighlight } from "./searchHighlight";
@@ -14,6 +14,7 @@ import { BranchDivider } from "./components/BranchDivider";
 import { MessageBubble } from "./components/MessageBubble";
 import { MessageField } from "./components/MessageField";
 import { QuestionRecord } from "./components/QuestionRecord";
+import { QuestionPrompt } from "../mindmap/components/QuestionPrompt";
 import { type HistoryItem, useChat } from "./useChat";
 import "./Chat.css";
 
@@ -53,8 +54,6 @@ type HistoryListProps = {
 };
 
 function HistoryList({ items, activeNodeId, streaming, canRetry, branch, retry, edit }: HistoryListProps) {
-  // "ask something" only where something can be asked: a card with branches takes no messages
-  const writable = useTreeStore((s) => (activeNodeId ? selectIsLeaf(s, activeNodeId) : false));
   const activeInCourt = useTreeStore(selectCardInCourt(activeNodeId));
   return (
     <>
@@ -78,7 +77,7 @@ function HistoryList({ items, activeNodeId, streaming, canRetry, branch, retry, 
             {item.node.node_type === "debate" && isActive && (
               <Frame as="li">
                 {activeInCourt ? (
-                  <Text hierarchy="tertiary" size="s" className="chat-hint" content="The court is in session. The verdict lands on this card when the judge rules." />
+                  <Text hierarchy="tertiary" size="s" className="chat-hint" content="Court is in session. The verdict lands here." />
                 ) : (
                   <VerdictCard nodeId={item.node.id} />
                 )}
@@ -86,7 +85,16 @@ function HistoryList({ items, activeNodeId, streaming, canRetry, branch, retry, 
             )}
             {/* a question card: what was asked, and the answer that led on down this thread */}
             {item.node.node_type === "question" && item.node.question && (
-              <QuestionRecord node={item.node} next={nextNodeId(items, i)} />
+              // opened, it's answered here (each answer opens a branch); further up the thread, a record of it
+              isActive ? (
+                <Frame as="li" className="chat-question">
+                  <Panel stock="slip" elevation="floating" className="chat-question-slip">
+                    <QuestionPrompt node={item.node} />
+                  </Panel>
+                </Frame>
+              ) : (
+                <QuestionRecord node={item.node} next={nextNodeId(items, i)} />
+              )
             )}
             {item.messages === undefined && (
               <Frame as="li">
@@ -107,22 +115,6 @@ function HistoryList({ items, activeNodeId, streaming, canRetry, branch, retry, 
                 onEdit={!streaming && (item.node.parent_id || j > 0) ? edit : undefined}
               />
             ))}
-            {/* only the card being written on needs the hint; an empty card above it is just its divider */}
-            {item.messages?.length === 0 && !streaming && isActive && writable && item.node.node_type !== "question" && (
-              <Frame as="li" className="chat-hint">
-                <Text
-                  hierarchy="tertiary"
-                  size="s"
-                  content={
-                    !item.node.parent_id
-                      ? "A fresh case. Ask the first question to start the board."
-                      : (item.node.merge_source_ids?.length ?? 0) > 0
-                        ? "A fresh merge: every joined branch is in its context. Ask something to weigh them together."
-                        : "A fresh branch. Ask something to continue from here."
-                  }
-                />
-              </Frame>
-            )}
           </>
         );
         return (
@@ -257,7 +249,7 @@ export function Chat({ className }: ChatProps) {
       {/* collapsed: a tab on the board's edge that opens the sheet again (the sheet stays mounted, so a draft survives) */}
       {collapsed && (
         <button type="button" className="chat-tab" aria-label="Open the chat" title="Open the chat" onClick={() => setCollapsed(false)}>
-          <Icon icon="left_panel_open" size="m" />
+          <Icon icon="chevron_left" size="m" />
           <Text as="span" face="stamp" size="xxs" className="chat-tab-label" content={activeNode ? `Case notes · ${chat.activeExhibit}` : "Case notes"} />
         </button>
       )}
@@ -290,7 +282,7 @@ export function Chat({ className }: ChatProps) {
       )}
       <MergeChoices value={choices}>
       <Frame gap="2" className="chat-inner" inert={collapsed}>
-        <Frame as="header" direction="row" justify="between" align="center">
+        <Frame as="header" direction="row" justify="between" align="center" className="chat-head">
           <Button
             hierarchy="tertiary"
             size="l"
@@ -319,7 +311,7 @@ export function Chat({ className }: ChatProps) {
             hierarchy="tertiary"
             size="l"
             label="Collapse chat"
-            icon="right_panel_close"
+            icon="chevron_right"
             showIcon
             showLabel={false}
             onClick={collapse}
@@ -346,31 +338,36 @@ export function Chat({ className }: ChatProps) {
             // no card picked: how to start
             <Frame justify="center" align="center" gap="3" className="chat-empty chat-start">
               <Icon icon="touch_app" size="xl" className="chat-start-icon" />
-              <Text as="h2" face="heading" size="l" hierarchy="primary" content="Pick a card to start" />
-              <Text
-                hierarchy="secondary"
-                content="Click any card on the board to read its thread here and ask about it. A new case starts on its first card: ask your question there."
-              />
-              <Text size="s" hierarchy="tertiary" content="Esc puts the card back · drag a card down to branch it" />
+              <Text as="h2" face="heading" size="l" hierarchy="primary" content="Pick a card" />
             </Frame>
           ) : chat.history.length === 0 ? (
             // a card with nothing on it yet: say so quietly, and point at the field below
             <Frame justify="center" align="center" gap="1" className="chat-empty">
-              <Text hierarchy="secondary" content="Nothing on this card yet." />
-              <Text size="s" hierarchy="tertiary" content="Ask below to start its thread." />
+              <Text hierarchy="tertiary" content="Nothing here yet." />
             </Frame>
           ) : (
             <Frame as="ol" gap="2" className="chat-history" aria-live="polite" aria-busy={chat.streaming !== null} aria-label="Conversation">
-              {folded > 0 && (
+              {chat.foldedCount > 0 && (
                 <Frame as="li" align="center" className="chat-earlier">
-                  <Button
-                    hierarchy="tertiary"
-                    size="s"
-                    icon="unfold_more"
-                    showIcon
-                    label={`Show earlier · ${folded} card${folded === 1 ? "" : "s"}`}
-                    onClick={() => setEarlierFor(chat.activeNodeId)}
-                  />
+                  {folded > 0 ? (
+                    <Button
+                      hierarchy="tertiary"
+                      size="s"
+                      icon="unfold_more"
+                      showIcon
+                      label={`Show earlier · ${folded} card${folded === 1 ? "" : "s"}`}
+                      onClick={() => setEarlierFor(chat.activeNodeId)}
+                    />
+                  ) : (
+                    <Button
+                      hierarchy="tertiary"
+                      size="s"
+                      icon="unfold_less"
+                      showIcon
+                      label={`Hide earlier · ${chat.foldedCount} card${chat.foldedCount === 1 ? "" : "s"}`}
+                      onClick={() => setEarlierFor(null)}
+                    />
+                  )}
                 </Frame>
               )}
               <HistoryList

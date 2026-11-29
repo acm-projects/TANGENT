@@ -144,6 +144,8 @@ PUBLIC_FIELDS = (
 
 
 def public(d: dict[str, Any]) -> dict[str, Any]:
+    # until the verdict's card exists, the debate's card is the one it showed from the start (store.IN_COURT_CARD)
+    d = {**d, "result_node_id": d["result_node_id"] or d.get("card_node_id")}
     return {k: (str(d[k]) if k in ("id", "result_node_id") and d[k] else d[k]) for k in PUBLIC_FIELDS}
 
 
@@ -157,6 +159,14 @@ def build_router(
     router = APIRouter(prefix="/debates", tags=["debates"])
     allowed = {m.id for m in settings.allowed_models}
 
+    async def settle(user: str, d: dict[str, Any]) -> dict[str, Any]:
+        """An ended debate's start card comes off the board: the worker wrote the verdict on a card of its own."""
+        if d["status"] not in store.TERMINAL or not d.get("card_node_id"):
+            return d
+        async with tx(factory, user_id=user) as s:
+            await store.drop_unfinished_card(s, str(d["id"]))
+        return {**d, "card_node_id": None}
+
     async def fetch(user: str, debate_id: str) -> dict[str, Any]:
         if not _is_uuid(debate_id):
             raise HTTPException(404, "debate not found")
@@ -164,7 +174,7 @@ def build_router(
             d = await store.get_debate(s, debate_id)
         if d is None:
             raise HTTPException(404, "debate not found")
-        return d
+        return await settle(user, d)
 
     async def queue(debate_id: str) -> None:
         try:
@@ -375,7 +385,7 @@ def build_router(
                     return
                 if d["status"] in store.TERMINAL and not evs:
                     if settled:
-                        yield sse("done", public(d))
+                        yield sse("done", public(await settle(user, d)))
                         return
                     settled = True  # the last event is written just after the status flips, so look once more
                     await asyncio.sleep(settings.sse_poll_s)

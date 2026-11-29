@@ -191,6 +191,11 @@
   cursor: pointer;
 }
 
+/* back into the circle its corners round off without overshooting (the width settles the same way, useSpringWidth) */
+.gent-dock[data-mode="circle"]:not([data-magnet]) {
+  transition-timing-function: var(--ease-out);
+}
+
 /* Magnetic (GentDock.tsx useMagnet): a pointer nearby tugs the dock toward it, Gent leaning further than his dock,
  * and the dock swells a touch; pressed, it gives. Springs back when the pointer goes. */
 .gent-dock {
@@ -371,7 +376,7 @@
   display: block;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   color: var(--dock-soft);
 }
 
@@ -385,7 +390,7 @@
   padding: 0.3rem var(--space-1);
   border: 0;
   background: none;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   cursor: text;
   transition: opacity var(--motion-fast) var(--ease-out);
 }
@@ -409,6 +414,33 @@
 .gent-dock-actions {
   flex: none;
   align-self: center;
+  margin-left: auto;
+}
+
+/* the composer's send button (Chat.css), small enough not to grow the bar, white not red when there's something to send */
+.gent-dock [data-ui="panel"][data-component="button"].gent-send {
+  width: 2rem;
+  height: 2rem;
+}
+
+.gent-dock [data-ui="panel"][data-component="button"].gent-send {
+  border: 1px solid color-mix(in srgb, var(--dock-fg) 28%, transparent);
+}
+
+.gent-dock [data-ui="panel"][data-component="button"].gent-send:disabled {
+  background: color-mix(in srgb, var(--dock-fg) 12%, transparent);
+  color: var(--dock-soft);
+}
+
+.gent-dock [data-ui="panel"][data-component="button"].gent-send:not(:disabled, [data-stop]) {
+  background: var(--slip-light);
+  color: var(--color-text-on-paper);
+  box-shadow: var(--shadow-floating);
+  animation: none;
+}
+
+.gent-dock [data-ui="panel"][data-component="button"].gent-send:hover:not(:disabled, :active) {
+  background: var(--slip-light);
 }
 
 .gent-dock[data-mode="chat"][data-inked="true"] {
@@ -574,7 +606,7 @@
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   font-family: var(--font-heading);
   font-size: var(--font-size-m);
   line-height: 1.3;
@@ -896,4 +928,82 @@
   color: var(--dock-soft);
   font-style: italic;
   opacity: 0.8;
+}
+
+/* the field sizes to what's typed: wide enough for the whole placeholder while it's empty */
+.gent-dock[data-mode="pill"] .gent-field:not([data-tucked]) {
+  min-width: 11rem;
+}
+
+/* the grip: a tab of the dock's own material (his ink, or paper out in the tree) centred on its top edge, so
+ * dock and tab read as one shape */
+.gent-dock .gent-grip-tab {
+  position: absolute;
+  top: -0.625rem;
+  left: 50%;
+  z-index: 3; /* above the dock's own rows, so nothing of theirs paints over the tab */
+  box-shadow: none;
+  filter: none;
+  width: 3.25rem;
+  /* taller than what shows: its rounded bottom and its fuzzy lower edge sink into the dock, and the clip cuts the tab
+   * off just inside the dock's top edge, so the sides run straight into the dock and the two inks meet with no seam */
+  height: 2.2rem;
+  /* hidden: dropped down into the dock, its clip moved down by as much so the cut stays on the dock's edge and the tab
+   * sinks out of sight behind it; it falls under gravity (ease-in) and rises on the spring */
+  clip-path: inset(0 -12px 37px -12px); /* top below bottom: nothing shows, not even the fuzz on its top edge */
+  translate: -50% 14px;
+  pointer-events: none;
+  transition:
+    translate var(--motion-base) cubic-bezier(0.5, 0, 0.9, 0.5),
+    clip-path var(--motion-base) cubic-bezier(0.5, 0, 0.9, 0.5);
+}
+
+/* only while the mouse is on the dock (focus alone leaves it hidden) */
+.gent-dock .gent-grip-tab[data-shown] {
+  clip-path: inset(-12px -12px 23px -12px);
+  translate: -50% 0;
+  pointer-events: auto;
+  transition:
+    translate var(--motion-spring) var(--ease-spring),
+    clip-path var(--motion-spring) var(--ease-spring);
+}
+
+.gent-dock .gent-grip-tab[data-inked="false"] {
+  border: 1px solid var(--color-border-on-paper);
+  border-bottom: 0;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: var(--texture-grain), var(--color-surface);
+  box-shadow: none;
+}
+
+.gent-dock .gent-grip {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  place-items: center;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dock-soft);
+  cursor: grab;
+  touch-action: none;
+  transition: color var(--motion-fast) var(--ease-out);
+}
+
+.gent-dock .gent-grip [data-ui="icon"] {
+  color: inherit;
+  transition: translate var(--motion-spring) var(--ease-spring);
+}
+
+.gent-dock .gent-grip:is(:hover, :focus-visible) {
+  color: var(--dock-fg);
+}
+
+.gent-dock .gent-grip:is(:hover, :focus-visible) [data-ui="icon"] {
+  translate: 0 -2px;
+}
+
+.gent-dock .gent-grip:active {
+  cursor: grabbing;
 }

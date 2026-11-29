@@ -17,7 +17,7 @@
   max-width: calc(100% - var(--toolbar-room));
   margin: var(--space-2);
   /* one gutter on both sides: the heading, the thread and the composer line up under each other */
-  padding: var(--space-2) var(--space-6);
+  padding: var(--space-2) var(--space-4);
   /* width springs between docked and full screen; the margin is the sheet leaving and coming back (below) */
   transition:
     translate var(--motion-slow) var(--ease-out),
@@ -172,11 +172,21 @@
 
 .chat-court-bar {
   position: sticky;
-  top: 0;
+  /* below the scroll's top fade (.chat-scroll's mask): a mask can't be layered under, so the bar stays clear of it */
+  top: var(--space-6);
   z-index: 3;
   justify-content: center;
   padding: var(--space-2) 0;
-  background: linear-gradient(var(--color-surface) 70%, transparent);
+  /* no backdrop: only the button floats over the thread, and the row around it lets clicks through */
+  pointer-events: none;
+}
+
+.chat-court-bar > * {
+  pointer-events: auto;
+}
+
+.chat-court-bar .enter-court-button {
+  box-shadow: var(--shadow-floating);
 }
 
 .chat-debate-thread {
@@ -225,6 +235,8 @@
   overscroll-behavior: contain;
   /* the scrollbar's room on both sides, so the thread stays centred under the heading */
   scrollbar-gutter: stable both-edges;
+  /* ...pulled out by about a thin scrollbar's width, so the thread's text lines up with the heading's */
+  margin-inline: calc(-1 * var(--space-2));
   /* text fades as it scrolls under the heading or down to the field, not cut off */
   mask-image: linear-gradient(transparent, #000 var(--space-6), #000 calc(100% - var(--space-4)), transparent);
 }
@@ -248,7 +260,7 @@
  * overflowing list unreachable by scrolling. */
 .chat-history {
   margin-top: auto;
-  padding: var(--space-4) 0;
+  padding: var(--space-4) var(--space-3);
 }
 
 .chat-field,
@@ -1271,4 +1283,25 @@
 ::highlight(search-hit) {
   background-color: var(--color-highlight);
   color: inherit;
+}
+
+/* the header's icon buttons reach into the sheet's side gutter, toward its edges */
+.chat-head {
+  margin-inline: calc(-1 * var(--space-3));
+}
+
+/* a question card, opened: its question is answered here, on a slip in the thread (QuestionPrompt) */
+.chat-question {
+  list-style: none;
+}
+
+.chat-question-slip {
+  padding: var(--space-4);
+}
+
+.chat-question-slip .question-prompt {
+  width: 100%;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }

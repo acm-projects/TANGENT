@@ -67,7 +67,7 @@ export function GentDock() {
   const showing = mode === "pill" && !focused && !text ? (busy ? "status" : said ? "ended" : null) : null;
   // the bar's buttons are there only while the dock is hovered or focused: at rest the pill shrinks to Gent and his status
   const controls = hovered || focused;
-  useSpringWidth(panelRef, `${mode}:${status}:${controls}:${showing}`);
+  useSpringWidth(panelRef, `${mode}:${status}:${controls}:${showing}`, mode === "circle");
   // the closed dock leans toward a pointer that comes near it (not the open chat: you're reading that)
   // only an idle Gent is drawn to the pointer: while he works, the dock holds still
   const near = useMagnet(panelRef, mode !== "chat" && !busy && !asking && state === "idle");
@@ -164,6 +164,33 @@ export function GentDock() {
         onBlur={(e: FocusEvent) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocused(false)}
         onClick={onClick}
       >
+        {/* a tab of the same ink on the dock's top edge, merged with it into one shape: click it, or drag up to open
+            the chat and down to close it */}
+        {/* always mounted, so leaving the dock fades it out (the dock turns back into the circle at once) */}
+        {(
+          <InkPanel as="div" inked={home} radius={9} seed={9} className="gent-grip-tab" data-shown={(hovered && mode !== "circle") || undefined}>
+            <button
+              type="button"
+              className="gent-grip"
+              tabIndex={hovered && mode !== "circle" ? 0 : -1}
+              aria-label={chatOpen ? "Close Gent's conversation" : "Open Gent's conversation"}
+              onClick={() => setChatOpen(!chatOpen)}
+              onPointerDown={(e) => {
+                const y = e.clientY;
+                const move = (m: globalThis.PointerEvent) => {
+                  if (Math.abs(m.clientY - y) < 12) return;
+                  setChatOpen(m.clientY < y);
+                  off();
+                };
+                const off = () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", off));
+                window.addEventListener("pointermove", move);
+                window.addEventListener("pointerup", off);
+              }}
+            >
+              <Icon icon={chatOpen ? "keyboard_arrow_down" : "keyboard_arrow_up"} size="xs" />
+            </button>
+          </InkPanel>
+        )}
         {/* the chat's top: unrolls upward above the pill row (Q3); hidden and out of the tab order otherwise */}
         <div className="gent-dock-top" inert={!chatOpen}>
           <div className="gent-dock-top-inner">
@@ -183,7 +210,6 @@ export function GentDock() {
                   disabled={busy}
                 />
                 <Button hierarchy="tertiary" size="s" label="Clear conversation" icon="delete_sweep" showIcon showLabel={false} onClick={() => clearThread().catch((e: Error) => setError(e.message))} disabled={busy || turns.length === 0} />
-                <Button hierarchy="tertiary" size="s" label="Close Gent's conversation" icon="keyboard_arrow_down" showIcon showLabel={false} onClick={() => setChatOpen(false)} />
               </Frame>
             </Frame>
             <Conversation turns={turns} busy={busy} open={chatOpen} />
@@ -201,7 +227,7 @@ export function GentDock() {
           <Input
             ref={fieldRef}
             aria-label={busy ? `Gent: ${status}. Tell him something while he works` : "Give Gent a task"}
-            placeholder={error ?? (busy ? status : "Ask Gent to look into…")}
+            placeholder={error ?? (busy ? "Tell Gent something…" : "Ask Gent to look into…")}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
@@ -212,8 +238,7 @@ export function GentDock() {
           {controls && (
           <Frame direction="row" gap="0" align="center" className="gent-dock-actions">
             {busy && <Button hierarchy="tertiary" size="s" label="Stop Gent" icon="stop" showIcon showLabel={false} onClick={() => void stopTask()} />}
-            <Button hierarchy="tertiary" size="s" label={busy ? "Tell Gent" : "Send to Gent"} icon="arrow_upward" showIcon showLabel={false} disabled={!text.trim() || !model} onClick={submit} />
-            {!chatOpen && <Button hierarchy="tertiary" size="s" label="Open Gent's conversation" icon="keyboard_arrow_up" showIcon showLabel={false} onClick={() => setChatOpen(true)} />}
+            <Button hierarchy="primary" label={busy ? "Tell Gent" : "Send to Gent"} icon="arrow_upward" showIcon showLabel={false} disabled={!text.trim() || !model} onClick={submit} className="message-field-send gent-send" />
           </Frame>
           )}
         </div>
@@ -323,7 +348,9 @@ function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
   return near;
 }
 
-function useSpringWidth(ref: React.RefObject<HTMLElement | null>, key: string) {
+/** `settle`: the same spring with no overshoot (back into the circle, which would otherwise dip narrower than Gent and
+ * swell back, breaking the illusion of one shape) */
+function useSpringWidth(ref: React.RefObject<HTMLElement | null>, key: string, settle = false) {
   const rest = useRef<number | null>(null);
   const running = useRef<AnimationPlaybackControls | null>(null);
   useEffect(() => {
@@ -346,14 +373,14 @@ function useSpringWidth(ref: React.RefObject<HTMLElement | null>, key: string) {
     rest.current = to;
     if (from === null || Math.abs(from - to) < 1 || reducedMotion()) return;
     el.style.width = `${from}px`;
-    const spin = animate(el, { width: `${to}px` }, spring.pin);
+    const spin = animate(el, { width: `${to}px` }, settle ? { ...spring.pin, bounce: 0 } : spring.pin);
     running.current = spin;
     void spin.then(() => {
       if (running.current !== spin) return;
       running.current = null;
       el.style.width = "";
     });
-  }, [ref, key]);
+  }, [ref, key, settle]);
 }
 
 function Conversation({ turns, busy, open }: { turns: GentTurn[]; busy: boolean; open: boolean }) {
@@ -379,7 +406,7 @@ function Conversation({ turns, busy, open }: { turns: GentTurn[]; busy: boolean;
     <ol ref={listRef} className="gent-chat-history chat-history" aria-live="polite" aria-label="Conversation with Gent" onScroll={onScroll}>
       {turns.length === 0 && (
         <li className="gent-hint">
-          <Text size="s" content="Give me a research task. I work on the case: I plan in the Field Notes, branch, ask the cards, and tell you where the answers are." />
+          <Text size="s" content="Give me a research task. I'll plan, branch, and report back." />
         </li>
       )}
       {turns.map((t, i) =>
@@ -421,7 +448,6 @@ function GentTurnRows({ turn, index, live }: { turn: Extract<GentTurn, { role: "
       {turn.stopped && (
         <li className="gent-end">
           <span className="gent-end-label">Stopped</span>
-          <Text size="xs" className="gent-meta" content="Answers already being written still finish." />
         </li>
       )}
       {turn.error && (
@@ -532,7 +558,7 @@ function Step({ step }: { step: GentStep }) {
     body = <Text size="xs" className="tool-row-body" content={step.text} />;
   } else if (step.name === "think") {
     label = THINK_LABEL[step.depth ?? "quick"];
-    body = <Text size="xs" className="tool-row-body" content={step.reasoning || (pending ? "Thinking…" : "This model keeps its reasoning to itself.")} />;
+    body = <Text size="xs" className="tool-row-body" content={step.reasoning || (pending ? "Thinking…" : "Reasoning hidden by this model.")} />;
   } else {
     // running, the row says what he's doing in the pill's words, lower-case like the brief it becomes; cut off by
     // the run ending, it says so, without the "…"

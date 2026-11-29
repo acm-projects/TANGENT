@@ -381,6 +381,17 @@ describe("refreshStructure", () => {
     expect(Object.keys(after.chatsByNode).sort()).toEqual(["a", "fresh"]);
     expect(after.childrenByParent["r"]).toEqual(["a", "b"]);
   });
+
+  it("leaves nothing picked when nothing was, and falls back to the root when the pick is gone", () => {
+    const s = () => useTreeStore.getState();
+    s().hydrateTree("r", [node("r", null, 0), node("a", "r", 1)]);
+    s().setActive(null);
+    s().refreshStructure("r", [node("r", null, 0), node("a", "r", 1)]);
+    expect(s().activeNodeId).toBeNull();
+    s().setActive("a");
+    s().refreshStructure("r", [node("r", null, 0)]);
+    expect(s().activeNodeId).toBe("r");
+  });
 });
 
 describe("a streaming reply's tool calls and thinking", () => {

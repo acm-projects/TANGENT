@@ -78,6 +78,15 @@ Object.assign(node("n-5", "p-1", "p-1-root", 1, "The Sea Peoples", [
 ]), { node_type: "debate" });
 node("n-6", "p-1", "n-5", 0, "Medinet Habu inscriptions", []);
 node("n-7", "p-1", "p-1-root", 2, "Earthquake storm theory", []);
+// a question a card asked the user: its look on the map (a ruled index card)
+Object.assign(node("n-8", "p-1", "n-7", 0, "Which region should we test first?", []), {
+  node_type: "question",
+  question: {
+    prompt: "Which region should we test first?", type: "single", about: "intent", recommended: "The Levant",
+    options: [{ label: "The Levant" }, { label: "Anatolia" }, { label: "The Aegean" }],
+    trail: [], asker: { by: "node", model: "claude-sonnet-5-5" }, chain: "n-8", answers: [],
+  },
+});
 seedTree("p-2", "Why do cats purr?");
 seedTree("p-3", null);
 
@@ -289,6 +298,13 @@ export async function mock(request: Request, path: string[]): Promise<Response> 
         ...words(answer).map((text): [string, unknown] => ["token", { text }]),
         ["done", { model: n.model, content: answer, usage: { prompt_tokens: 600, completion_tokens: 300, total_tokens: 900 } }],
       ]);
+    }
+    if (c === "compact") {
+      await new Promise((r) => setTimeout(r, 3500)); // the model writing the summary
+      const child = node(newId("n"), n.project_id, b, nextFork(b), `Summary: ${n.title ?? "this thread"}`);
+      child.node_type = "compact";
+      child.chats = [{ role: "assistant", content: "The thread so far, pressed into one record (mock).", seq: 0, created_at: now(), compact: true, compacted_from: 2 }];
+      return json({ node: meta(child), fork: null });
     }
     if (c === "fork") {
       const child = node(newId("n"), n.project_id, b, nextFork(b), null);

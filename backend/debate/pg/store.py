@@ -14,6 +14,15 @@ LIVE = ("queued", "running", "awaiting_input", "finalizing")
 # a debate card's node status while its debate is in session; the verdict sets it back to 'active'
 IN_COURT = "in_court"
 
+# The card a debate shows from its start is found by what it is (an in-court debate card under the debate's starting
+# card, titled with its motion) rather than stored on the debate: the deployed worker reads debates.result_node_id as
+# "the verdict is already written" and would skip writing it. It can't be retitled while in court (writes are refused).
+# `d` is the debates row, `n` the card. shortcut: two live debates with the same motion on the same card share one
+# match; store the card on the debate once every worker reads it that way.
+IN_COURT_CARD = (
+    "n.node_type = 'debate' AND n.status = 'in_court' AND n.parent_id = d.parent_node_id AND n.title = d.topic"
+)
+
 
 async def insert_debate_node(
     s: AsyncSession, parent_node_id: str, owner_id: str, *, title: str, summary: Optional[str] = None, chats: Any = (),
@@ -54,7 +63,9 @@ async def debate_for_node(s: AsyncSession, node_id: str) -> Optional[str]:
         await s.execute(
             text(
                 "SELECT id::text FROM debates WHERE result_node_id = CAST(:n AS uuid) "
-                "UNION ALL SELECT debate_id::text FROM debate_results WHERE node_id = CAST(:n AS uuid) LIMIT 1"
+                "UNION ALL SELECT debate_id::text FROM debate_results WHERE node_id = CAST(:n AS uuid) "
+                "UNION ALL (SELECT d.id::text FROM debates d JOIN nodes n ON n.id = CAST(:n AS uuid) "
+                f"WHERE {IN_COURT_CARD} ORDER BY d.created_at DESC LIMIT 1) LIMIT 1"
             ),
             {"n": node_id},
         )
@@ -62,11 +73,13 @@ async def debate_for_node(s: AsyncSession, node_id: str) -> Optional[str]:
 
 
 async def drop_unfinished_card(s: AsyncSession, debate_id: str) -> None:
-    """A debate that ended without a verdict (cancelled, failed) takes its card off the board: nothing is kept. Only
-    a card with no result and nothing under it (branching is refused while the debate sits, but be safe)."""
+    """A debate that has ended takes its start card off the board: without a verdict (cancelled, failed) nothing is
+    kept, and with one the verdict is on the card the worker wrote. Only a card still in court, with no result and
+    nothing under it (branching is refused while the debate sits, but be safe)."""
     await s.execute(
         text(
-            "DELETE FROM nodes n USING debates d WHERE d.id = CAST(:d AS uuid) AND n.id = d.result_node_id "
+            "DELETE FROM nodes n USING debates d WHERE d.id = CAST(:d AS uuid) AND n.status = 'in_court' "
+            f"AND (n.id = d.result_node_id OR ({IN_COURT_CARD})) "
             "AND NOT EXISTS (SELECT 1 FROM debate_results r WHERE r.node_id = n.id) "
             "AND NOT EXISTS (SELECT 1 FROM nodes c WHERE c.parent_id = n.id)"
         ),
@@ -78,7 +91,10 @@ async def live_debate_on(s: AsyncSession, node_id: Any) -> bool:
     """The card belongs to a debate still in session: it can't be branched, merged or written on until it's done."""
     return (
         await s.execute(
-            text("SELECT 1 FROM debates WHERE result_node_id = CAST(:n AS uuid) AND status::text IN :live LIMIT 1").bindparams(
+            text(
+                "SELECT 1 FROM debates d JOIN nodes n ON n.id = CAST(:n AS uuid) WHERE d.status::text IN :live "
+                f"AND (d.result_node_id = n.id OR ({IN_COURT_CARD})) LIMIT 1"
+            ).bindparams(
                 bindparam("live", expanding=True)
             ),
             {"n": str(node_id), "live": list(LIVE)},
@@ -117,11 +133,9 @@ async def create_debate(
          "j": judge_model, "r": rounds, "ret": retain_artifacts},
     )
     debate_id = str(row.scalar_one())
-    # its card goes on the board now, titled with the motion; the verdict fills it in when the debate is done
-    node_id = await insert_debate_node(s, parent_node_id, owner_id, title=topic, status=IN_COURT)
-    await s.execute(
-        text("UPDATE debates SET result_node_id = CAST(:n AS uuid) WHERE id = CAST(:d AS uuid)"), {"n": node_id, "d": debate_id}
-    )
+    # its card goes on the board now, titled with the motion (IN_COURT_CARD finds it); the verdict goes on a card the
+    # worker writes when the debate is done, and this one comes off the board then (drop_unfinished_card)
+    await insert_debate_node(s, parent_node_id, owner_id, title=topic, status=IN_COURT)
     return debate_id
 
 
@@ -226,7 +240,8 @@ async def get_debate(s: AsyncSession, debate_id: str) -> Optional[dict[str, Any]
                 "SELECT id, project_id, owner_id, parent_node_id, topic, for_model, against_model, judge_model, rounds, "
                 "status::text AS status, current_phase::text AS current_phase, current_round, pending_questions, "
                 "result_node_id, retain_artifacts, end_reason::text AS end_reason, control, cost_usd, wall_ms, active_ms, "
-                "waited_ms, error_code FROM debates WHERE id = CAST(:d AS uuid)"
+                f"waited_ms, error_code, (SELECT n.id FROM nodes n WHERE {IN_COURT_CARD} ORDER BY n.created_at DESC LIMIT 1) "
+                "AS card_node_id FROM debates d WHERE id = CAST(:d AS uuid)"
             ),
             {"d": debate_id},
         )

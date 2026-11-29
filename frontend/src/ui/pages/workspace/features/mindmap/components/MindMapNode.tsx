@@ -16,7 +16,6 @@ import { SharePanel } from "../../toolbar/components/SharePanel";
 import { compactNode, confirmedForks, deleteNode, forkNode, isPending, loadChats, resetProject, tagNode } from "../nodeActions";
 import type { MindMapFlowNode } from "../toFlow";
 import { useDragAction } from "./DragAction";
-import { QuestionPrompt } from "./QuestionPrompt";
 import { TagMark } from "./TagMark";
 import { TagPicker } from "./TagPicker";
 
@@ -172,11 +171,6 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
       .map((node) => node.title ?? node.id)
       .join(", ");
   });
-  // a question card shows its question until it's answered, and again whenever it's picked (to answer another way)
-  const asking = useTreeStore((s) => {
-    const node = s.nodesById[id];
-    return node?.node_type === "question" && node.question && (!node.question.answers.length || s.activeNodeId === id) ? node : null;
-  });
   // a question Gent asked is in his ink, not on paper
   const gentAsked = useTreeStore((s) => s.nodesById[id]?.question?.asker.by === "gent");
   // ...and once it has landed with the card not picked, a "New" slip waits on it until it is (treeStore unread)
@@ -273,23 +267,25 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
           transition: peeled ? spring.peel : undefined,
         }}
         // a card holding its question stays put while its choices are clicked
-        whileHover={asking ? undefined : { y: onPath ? -8 : -4, rotate: rest + tilt * 1.5, transition: spring.lift }}
+        whileHover={{ y: onPath ? -8 : -4, rotate: rest + tilt * 1.5, transition: spring.lift }}
         // pressed onto its pin as it's picked
-        whileTap={asking ? undefined : { y: 0, scale: 0.97, rotate: 0, transition: spring.lift }}
+        whileTap={{ y: 0, scale: 0.97, rotate: 0, transition: spring.lift }}
         transition={{ ...spring.pin, delay: stagger ? Math.max(0, positionAbsoluteY / ROW_HEIGHT) * 0.12 : 0 }}
+        className="mindmap-node-body"
       >
+        {/* a compact card is the thread above pressed into one: the sheets it was pressed from fan out under it */}
+        {/* a debate's verdict is a certificate: its ribbon hangs from under the card */}
+        {data.debate && <span className="mindmap-node-ribbon" aria-hidden="true" />}
+        {data.compact && (
+          <span className="mindmap-node-stack" aria-hidden="true">
+            <span />
+            <span />
+          </span>
+        )}
         <Panel
-          // a card asking its question holds the choices and Answer button, which can't sit inside a <button>
-          {...(asking
-            ? {
-                as: "div" as const,
-                tabIndex: 0,
-                role: "group",
-                "aria-label": `Question card: ${data.title}`,
-                onKeyDown: (e: ReactKeyboardEvent<HTMLElement>) =>
-                  e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), useTreeStore.getState().setActive(id)),
-              }
-            : { as: "button" as const, type: "button" as const })}
+          // a question card is answered in the chat once it's opened (QuestionPrompt there): on the board it's a card
+          as="button"
+          type="button"
           {...(gentAsked
             ? { material: "ink" as const, seed: parseInt(id.slice(0, 6), 16) }
             : { material: "paper" as const, stock, edge: "torn" as const })}
@@ -301,7 +297,7 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
           data-question={data.question || undefined}
           data-compact={data.compact || undefined}
           data-tagged={data.tag ? true : undefined}
-          data-thinking={thinking || summing || undefined}
+          data-thinking={thinking || summing || (data.compact && isPending(id)) || undefined}
           data-dragging={drag.dragging || undefined}
           data-drag-action={drag.action ?? undefined}
           data-merge-from={merge.from === id || undefined}
@@ -330,34 +326,17 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
               </motion.span>
             )}
           </AnimatePresence>
-          {(!data.hasParent || data.debate) && <Decal kind="shape" className="mindmap-node-rule" />}
+          {(!data.hasParent || data.debate || data.question) && <Decal kind="shape" className="mindmap-node-rule" />}
           {data.tag && <TagMark shape={data.tag.shape} color={data.tag.color} mark={tagMark(data.tag.color, tagName)} className="mindmap-node-tagmark" data-shape={data.tag.shape} role="img" aria-label={`Tagged: ${tagName || data.tag.color}`} />}
           {!data.hasParent && <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="The case" />}
           {data.compact && (
-            <>
-              <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="Compacted" />
-              {/* the thread above, pressed into one summary: the conversation starts afresh from here */}
-              <Frame as="span" gap="0" className="mindmap-node-seal" aria-label="A compacted thread" role="img">
-                <Icon icon="compress" size="m" />
-              </Frame>
-            </>
+            <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content={isPending(id) ? "Compacting" : "Compacted"} />
           )}
-          {data.debate && (
-            <>
-              <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="Judgment" />
-              {/* the court's seal pressed into the corner: this card is a debate's verdict */}
-              <Frame as="span" gap="0" className="mindmap-node-seal" aria-label="A debate's verdict" role="img">
-                <Icon icon="gavel" size="m" />
-              </Frame>
-            </>
-          )}
+          {data.debate && <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="Judgment" />}
           {data.question && (
             <>
+              {/* a question an AI asked: opened, it's answered in the chat, and each answer branches from here */}
               <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="Question for you" />
-              {/* a question an AI asked: answer it on the slip below, and each answer branches from here */}
-              <Frame as="span" gap="0" className="mindmap-node-seal" aria-label="A question for you" role="img">
-                <Icon icon="question_mark" size="m" />
-              </Frame>
             </>
           )}
           <Frame direction="row" gap="2" align="center">
@@ -387,7 +366,6 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
               <Text as="span" size="xs" content={tagName} />
             </Frame>
           )}
-          {asking && <QuestionPrompt node={asking} />}
         </Panel>
       </motion.div>
       <Frame

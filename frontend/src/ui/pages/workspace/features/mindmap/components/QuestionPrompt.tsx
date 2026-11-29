@@ -23,6 +23,8 @@ const same = (a: string | string[], b: string | string[]) => said(a) === said(b)
 export function QuestionPrompt({ node }: QuestionPromptProps) {
   const q = node.question!;
   const exhibits = useTreeStore(useShallow((s) => selectExhibits(s)));
+  // the ways it was answered whose branch is still on the board: a deleted branch takes its answer with it
+  const live = useTreeStore(useShallow((s) => q.answers.filter((a) => a.node_id in s.nodesById)));
   const [picked, setPicked] = useState<string[]>([]);
   const [own, setOwn] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,7 +47,7 @@ export function QuestionPrompt({ node }: QuestionPromptProps) {
 
   /** the branch an answer opened before, as a link to it */
   const branchOf = (answer: string | string[]) => {
-    const past = q.answers.find((a) => same(a.answer, answer));
+    const past = live.find((a) => same(a.answer, answer));
     if (!past) return null;
     return (
       <Button
@@ -61,7 +63,7 @@ export function QuestionPrompt({ node }: QuestionPromptProps) {
   };
   const asker = q.asker.by === "gent" ? "Gent asks" : "This card's model asks";
   const multiChoice = q.type === "multi";
-  const others = q.answers.filter((a) => !q.options.some((o) => same(o.label, a.answer)));
+  const others = live.filter((a) => !q.options.some((o) => same(o.label, a.answer)));
   // what Answer sends: the picked choice(s), plus the user's own words if they wrote any
   const words = own.trim();
   const answer: string | string[] = multiChoice ? (words ? [...picked, words] : picked) : (words || picked[0] || "");
@@ -84,7 +86,6 @@ export function QuestionPrompt({ node }: QuestionPromptProps) {
           {/* the asker's pick goes first, unstyled: only its place and label say it's recommended */}
           {[...q.options].sort((a, b) => Number(b.label === q.recommended) - Number(a.label === q.recommended)).map((o) => {
             const recommended = o.label === q.recommended;
-            const label = `${o.label}${recommended ? " (Recommended)" : ""}`;
             return (
               <Frame key={o.label} direction="row" gap="2" align="center" className="question-option">
                 {/* a click only picks it (one choice: it replaces the pick and own words; several: it toggles); Answer sends */}
@@ -99,16 +100,29 @@ export function QuestionPrompt({ node }: QuestionPromptProps) {
                       : (setPicked([o.label]), setOwn(""))
                   }
                 >
-                  <Text as="span" size="s" content={label} />
-                  {o.description && <Text as="span" size="xs" hierarchy="tertiary" content={o.description} />}
+                  {/* a radio's ring (a box when several can be picked), filled once it's picked */}
+                  <span className="question-mark" data-multi={multiChoice || undefined} aria-hidden="true" />
+                  <span className="question-choice-text">
+                    <span className="question-choice-label">
+                      <Text as="span" size="s" content={o.label} />
+                      {recommended && <Text as="span" face="stamp" size="xxs" className="question-recommended" content="Recommended" />}
+                    </span>
+                    {o.description && <Text as="span" size="xs" hierarchy="tertiary" content={o.description} />}
+                  </span>
                 </button>
                 {!multiChoice && branchOf(o.label)}
               </Frame>
             );
           })}
+          {/* answers given in the user's own words, laid out like the choices: a filled mark, the words, their branch */}
           {others.map((a) => (
             <Frame key={a.node_id} direction="row" gap="2" align="center" className="question-option">
-              <Text as="span" size="s" hierarchy="secondary" content={`“${said(a.answer)}”`} />
+              <span className="question-choice question-choice-past">
+                <span className="question-mark question-mark-done" aria-hidden="true" />
+                <span className="question-choice-text">
+                  <Text as="span" size="s" className="question-own" content={`“${said(a.answer)}”`} />
+                </span>
+              </span>
               {branchOf(a.answer)}
             </Frame>
           ))}

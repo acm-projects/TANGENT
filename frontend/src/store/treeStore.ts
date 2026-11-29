@@ -140,7 +140,8 @@ export const useTreeStore = create<TreeState>()((set) => ({
         rootId,
         nodesById,
         childrenByParent,
-        activeNodeId: s.activeNodeId && s.activeNodeId in nodesById ? s.activeNodeId : rootId,
+        // nothing picked stays that way (a re-read mustn't pick the root); a picked card that's gone falls back to it
+        activeNodeId: s.activeNodeId && !(s.activeNodeId in nodesById) ? rootId : s.activeNodeId,
         chatsByNode: keep(s.chatsByNode, true),
         streaming: keep(s.streaming, true),
         unread: keep(s.unread),

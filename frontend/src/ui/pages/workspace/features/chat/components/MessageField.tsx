@@ -13,8 +13,8 @@ import type { SendBlocker } from "../useChat";
 const PLACEHOLDER: Record<NonNullable<SendBlocker> | "ready", string> = {
   ready: "Message…",
   "no-selection": "Pick a card on the board to write here.",
-  question: "Answer the question on its card to go on.",
-  debate: "The court is in session: this card opens once the verdict is in.",
+  question: "Answer the question above to go on.",
+  debate: "Court is in session. Write here after the verdict.",
   streaming: "Waiting for the reply…",
   pending: "Message…",
 };

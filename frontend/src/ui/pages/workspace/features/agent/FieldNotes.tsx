@@ -125,7 +125,7 @@ function NoteList({ notes }: { notes: GentNote[] }) {
       <ul className="field-notes-list" aria-label="Field Notes">
         {notes.length === 0 && (
           <li className="field-notes-empty">
-            <Text size="xs" hierarchy="tertiary" content="Nothing yet. Add a lead, or give Gent a task and he'll plan here." />
+            <Text size="xs" hierarchy="tertiary" content="No notes yet. Add a lead or give Gent a task." />
           </li>
         )}
         {notes.map((note, i) => (

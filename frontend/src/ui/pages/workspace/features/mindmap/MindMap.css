@@ -174,11 +174,9 @@
   color: var(--color-text-secondary);
 }
 
-/* picked: ringed in the user's red, a little clear of the card (its lift, scale and straightening are in MindMapNode.tsx) */
+/* picked: no ring. It lifts, straightens and grows (MindMapNode.tsx), and its pin and string are the user's red */
 .mindmap-node[data-state="selected"] {
   color: var(--color-text);
-  outline: 2px solid var(--color-string);
-  outline-offset: 5px;
 }
 
 .mindmap-node:hover {
@@ -321,52 +319,73 @@
   border-color: var(--color-text-muted);
 }
 
-.mindmap-node-seal {
+/* A debate's verdict is a certificate: a slate ribbon tucked under its bottom edge, two notched tails (not red: red
+ * is for the user's own actions; slate holds on paper and the dark board alike). It hangs from behind the card (MindMapNode's body), so the card sits on it. */
+.mindmap-node-ribbon,
+.mindmap-node-ribbon::before,
+.mindmap-node-ribbon::after {
   position: absolute;
-  top: -0.9rem;
-  right: -0.7rem;
-  /* over the inner rule, which would otherwise be drawn across it */
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 2.3rem;
-  height: 2.3rem;
-  line-height: 1;
-  border: 3px double var(--color-border-on-paper);
-  border-radius: var(--radius-full);
-  background: var(--texture-grain), var(--color-slip);
-  box-shadow: 1px 2px 3px var(--color-string-shadow);
-  /* paper's own ink, so the seal reads on Gent's ink card too */
-  color: var(--color-text-on-paper-secondary);
-  rotate: -14deg;
   pointer-events: none;
 }
 
-/* the ring sits crooked, the gavel inside stays upright so it reads at a glance */
-.mindmap-node-seal [data-ui="icon"] {
-  rotate: 14deg;
+.mindmap-node-ribbon {
+  z-index: -1;
+  left: 1rem;
+  bottom: -1.9rem;
+  width: 2rem;
+  height: 2.6rem;
 }
 
-/* pressed in as the card is picked, like the pin */
-.mindmap-node[data-debate][data-state="selected"] .mindmap-node-seal {
-  animation: seal-press var(--motion-spring) var(--ease-spring);
+.mindmap-node-ribbon::before,
+.mindmap-node-ribbon::after {
+  content: "";
+  top: 0;
+  width: 0.9rem;
+  height: 100%;
+  background: var(--texture-grain), var(--color-tag-slate);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  filter: drop-shadow(0 1px 1px var(--color-string-shadow));
+  transform-origin: top center;
+  transition: rotate var(--motion-base) var(--ease-out);
 }
 
-@keyframes seal-press {
-  from {
-    scale: 1.35;
-    rotate: -30deg;
-  }
+.mindmap-node-ribbon::before {
+  left: 0.1rem;
+  rotate: 9deg;
+}
+
+.mindmap-node-ribbon::after {
+  right: 0.1rem;
+  rotate: -7deg;
+}
+
+/* picked or hovered, the tails swing apart a little */
+.mindmap-node-wrap:hover .mindmap-node-ribbon::before,
+.mindmap-node-body:has([data-state="selected"]) .mindmap-node-ribbon::before {
+  rotate: 15deg;
+}
+
+.mindmap-node-wrap:hover .mindmap-node-ribbon::after,
+.mindmap-node-body:has([data-state="selected"]) .mindmap-node-ribbon::after {
+  rotate: -13deg;
+}
+
+/* A question for you is a slip waiting to be filled in: a dashed rule inset like a perforation, darkening when
+ * the card is hovered or picked. */
+.mindmap-node[data-question] .mindmap-node-rule {
+  inset: 5px;
+  border: 1.5px dashed var(--color-text-muted);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--motion-fast) var(--ease-out);
+}
+
+.mindmap-node[data-question]:is(:hover, [data-state="selected"]) .mindmap-node-rule {
+  border-color: var(--color-text-secondary);
 }
 
 /* the token count sits inside the inner rule */
 .mindmap-node[data-debate] {
   padding-bottom: var(--space-3);
-}
-
-/* the seal takes the corner a tag would, so tags shift along */
-.mindmap-node[data-debate] .mindmap-node-tag {
-  right: 2.4rem;
 }
 
 /* An attachment tag: a small slip clipped over the card's top-right corner,
@@ -545,7 +564,66 @@
 }
 
 
-/* A compact card is manila stock (the Panel's stock, MindMapNode.tsx) with a seal like the verdict's. */
+/* A compact card is manila stock (the Panel's stock, MindMapNode.tsx): the thread above pressed into one card. The
+ * sheets it was pressed from fan out under it, squared off, so it reads as a bundle at a glance. */
+.mindmap-node-body {
+  position: relative;
+  isolation: isolate; /* the sheets go under the card's own paper (the Panel's ::before), not under the board */
+}
+
+.mindmap-node-stack,
+.mindmap-node-stack > span {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mindmap-node-stack {
+  z-index: -1;
+}
+
+.mindmap-node-stack > span {
+  border: 1px solid var(--color-border-on-paper);
+  background: var(--texture-grain), var(--color-card-alt);
+  box-shadow: 0 1px 2px var(--color-string-shadow);
+  transition: translate var(--motion-base) var(--ease-out), rotate var(--motion-base) var(--ease-out);
+}
+
+.mindmap-node-stack > span:first-child {
+  translate: 7px 9px;
+  rotate: 3deg;
+}
+
+.mindmap-node-stack > span:last-child {
+  translate: -6px 5px;
+  rotate: -2.5deg;
+  filter: brightness(0.97);
+}
+
+/* picked or hovered, the bundle fans a little wider */
+.mindmap-node-wrap:hover .mindmap-node-stack > span:first-child,
+.mindmap-node-body:has([data-state="selected"]) .mindmap-node-stack > span:first-child {
+  translate: 9px 12px;
+  rotate: 4.5deg;
+}
+
+.mindmap-node-wrap:hover .mindmap-node-stack > span:last-child,
+.mindmap-node-body:has([data-state="selected"]) .mindmap-node-stack > span:last-child {
+  translate: -8px 7px;
+  rotate: -4deg;
+}
+
+/* the string to a compact card still being written: dotted, marching down to it (StringEdge) */
+.mindmap .mindmap-edge .react-flow__edge-path[data-working] {
+  stroke: var(--color-text-secondary);
+  stroke-dasharray: 2 6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mindmap .mindmap-edge .react-flow__edge-path[data-working] {
+    animation: drag-action-march var(--motion-slow) linear infinite;
+  }
+}
 
 /* ── the hover actions ────────────────────────────────────── */
 
@@ -924,17 +1002,17 @@
   min-width: 0;
 }
 
-/* a single-choice option is a button: a click picks it, Answer sends it */
+/* an option is a row: a mark, then its label and description. A click picks it, Answer sends it. */
 .question-choice {
   flex: 1;
   min-width: 0;
+  min-height: 2.75rem;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  align-items: flex-start;
+  gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
-  border-radius: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text);
   font: inherit;
@@ -942,12 +1020,18 @@
   cursor: pointer;
   transition:
     border-color var(--motion-fast) var(--ease-out),
-    background var(--motion-fast) var(--ease-out);
+    background var(--motion-fast) var(--ease-out),
+    scale var(--motion-fast) var(--ease-out);
 }
 
 .question-choice:hover:not(:disabled) {
-  border-color: var(--color-border-emphasis);
   background: color-mix(in srgb, var(--color-text) 5%, transparent);
+}
+
+/* feedback on the press itself, not on release */
+.question-choice:active:not(:disabled) {
+  scale: 0.985;
+  transition-duration: 60ms;
 }
 
 .question-choice:focus-visible {
@@ -955,11 +1039,71 @@
   outline-offset: 2px;
 }
 
-/* the choice the user picked: red, as the user's own choices are everywhere */
+.question-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.question-choice-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+/* the asker's pick: a quiet stamp beside it, never preselected */
+.question-recommended {
+  color: var(--color-text-muted);
+  letter-spacing: 0.04em;
+}
+
+/* the ring (or box), filled in red when picked: red is the user's own choice everywhere */
+.question-mark {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle, var(--color-string) 0 45%, transparent 50%) center / 0 0 no-repeat;
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    background-size var(--motion-base) var(--ease-spring);
+}
+
+.question-mark[data-multi] {
+  border-radius: 3px;
+  background-image: linear-gradient(var(--color-string), var(--color-string));
+}
+
+.question-choice:hover:not(:disabled) .question-mark {
+  border-color: var(--color-text-secondary);
+}
+
 .question-choice[aria-pressed="true"] {
-  border-bottom-color: var(--color-string);
-  background: color-mix(in srgb, var(--color-string) 8%, transparent);
-  box-shadow: inset 3px 0 0 var(--color-string);
+  border-color: color-mix(in srgb, var(--color-string) 35%, transparent);
+  background: color-mix(in srgb, var(--color-string) 7%, transparent);
+}
+
+.question-choice[aria-pressed="true"] .question-mark {
+  border-color: var(--color-string);
+  background-size: 100% 100%;
+}
+
+.question-mark[data-multi] {
+  background-size: 0 0;
+}
+
+.question-choice[aria-pressed="true"] .question-mark[data-multi] {
+  background-size: 60% 60%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .question-choice:active:not(:disabled) {
+    scale: none;
+  }
 }
 
 .question-other {
@@ -986,3 +1130,52 @@
   transition: color var(--motion-base) var(--ease-out);
 }
 
+
+/* own words: a ruled line to write on, lined up with the options' labels (past their marks) */
+.question-other {
+  width: auto;
+  align-self: stretch;
+  margin-inline: calc(var(--space-3) + 1rem + var(--space-3)) var(--space-3);
+}
+
+.question-other input,
+input.question-other {
+  border: 0;
+  border-bottom: 1px dashed var(--color-border-strong);
+  border-radius: 0;
+  background: none;
+}
+
+.question-other input:focus-visible,
+input.question-other:focus-visible {
+  outline: none;
+  border-bottom: 1px solid var(--color-string);
+}
+
+/* an answer given before in the user's own words: a row like a choice, but not one to pick */
+.question-choice-past {
+  cursor: default;
+}
+
+.question-choice-past:hover {
+  background: none;
+}
+
+/* answered: the mark filled in ink */
+.question-mark-done {
+  border-color: var(--color-text-muted);
+  background: radial-gradient(circle, var(--color-text-muted) 0 45%, transparent 50%) center / 100% 100% no-repeat;
+}
+
+/* long own words: two lines, then cut off (the branch holds the whole answer) */
+.question-own {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.question-branch {
+  flex: none;
+  white-space: nowrap;
+}
