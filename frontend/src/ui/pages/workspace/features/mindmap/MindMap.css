@@ -1151,3 +1151,31 @@ input.question-other:focus-visible {
   outline: none;
   border-bottom: 1px solid var(--color-string);
 }
+
+/* an answer given before in the user's own words: a row like a choice, but not one to pick */
+.question-choice-past {
+  cursor: default;
+}
+
+.question-choice-past:hover {
+  background: none;
+}
+
+/* answered: the mark filled in ink */
+.question-mark-done {
+  border-color: var(--color-text-muted);
+  background: radial-gradient(circle, var(--color-text-muted) 0 45%, transparent 50%) center / 100% 100% no-repeat;
+}
+
+/* long own words: two lines, then cut off (the branch holds the whole answer) */
+.question-own {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.question-branch {
+  flex: none;
+  white-space: nowrap;
+}
