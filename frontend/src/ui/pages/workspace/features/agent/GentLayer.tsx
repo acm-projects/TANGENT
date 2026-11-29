@@ -26,9 +26,11 @@ export function GentLayer({ className }: { className?: string }) {
   // while he works, tell him which card the user picks (his selected() tool); a new task sends it anyway
   const selected = useTreeStore((s) => s.activeNodeId);
   const projectId = useGentStore((s) => s.projectId);
+  // a card picked by following him isn't the user's choice: his selected() keeps the last card they picked
   useEffect(() => {
-    if (busy && projectId) api.gent.select(projectId, selected).catch(() => {});
-  }, [busy, projectId, selected]);
+    const { busy, following } = useGentStore.getState();
+    if (busy && projectId && !following) api.gent.select(projectId, selected).catch(() => {});
+  }, [projectId, selected]);
   // while he works, the map re-reads the tree every few seconds too, so no change of his waits for a reload
   useEffect(() => {
     if (!busy || !projectId) return;

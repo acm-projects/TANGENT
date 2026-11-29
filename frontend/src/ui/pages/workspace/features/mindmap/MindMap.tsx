@@ -6,6 +6,7 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiErrorMessage, OFFLINE } from "@/api";
 import { useShallow } from "zustand/react/shallow";
+import { useGentStore } from "@/store/gentStore";
 import { selectThread, useTreeStore } from "@/store/treeStore";
 import { Button, Frame, Link, Loading, Panel, Text } from "@/ui/library";
 import { glideEase, glideMs, spring } from "@/ui/library/tokens/motion";
@@ -317,11 +318,19 @@ export function MindMap({ slug, projectId, className }: MindMapProps) {
           // handler also matters mechanically: without one React Flow turns
           // pointer events off on non-selectable, non-draggable nodes.
           onNodeClick={(_, node) => {
+            // the user's own pick: the board stops following Gent
+            useGentStore.getState().setFollowing(false);
             if (!mergeFrom) return setActive(node.id);
             setMergeFrom(null);
             if (node.id !== mergeFrom) merge.run(mergeFrom, node.id);
           }}
-          onPaneClick={() => (mergeFrom ? setMergeFrom(null) : setActive(null))}
+          onPaneClick={() => {
+            useGentStore.getState().setFollowing(false);
+            if (mergeFrom) setMergeFrom(null);
+            else setActive(null);
+          }}
+          // the user moving the board (a camera glide has no event) stops it following Gent
+          onMoveStart={(event) => event && useGentStore.getState().setFollowing(false)}
           // Hovering a card traces its thread back to the case: the context a reply there would read.
           // Straight onto the DOM, so pointing around the board never re-renders the map.
           onNodeMouseEnter={(e, node) => traceThread(e.currentTarget, node.id)}

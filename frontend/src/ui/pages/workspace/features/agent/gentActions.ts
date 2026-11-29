@@ -41,6 +41,10 @@ function liveEvents(startProjectId: string) {
   let projectId = startProjectId;
   return (e: GentEvent) => {
     useGentStore.getState().apply(e);
+    // the board follows him from card to card: picking it opens its chat, and the camera centres it
+    if (e.type === "cwd" && useGentStore.getState().following && e.ref.id in useTreeStore.getState().nodesById) {
+      useTreeStore.getState().setActive(e.ref.id);
+    }
     // what he wrote in the Field Notes shows as he writes it in, once he's there (before he heads home)
     if (e.type === "notes" || e.type === "done") writeNotes(e.notes);
     // Gent goes where the work is: the card he's on, his Field Notes, the search tile, home to answer
@@ -105,6 +109,7 @@ export async function sendTask(text: string, model: string) {
   if (!task || gent.busy || !project) return;
   const messages = [...history(gent.turns), { role: "user" as const, content: task }];
   gent.begin(task);
+  gent.setFollowing(true);
   const onEvent = liveEvents(project.id);
   try {
     await streamGent({

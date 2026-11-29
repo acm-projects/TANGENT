@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest";
 import type { GentEvent } from "@/api/types";
 import { history, reduce, replay, type GentState } from "./gentStore";
 
-const start: GentState = { projectId: "p", turns: [{ role: "user", text: "go" }, { role: "gent", steps: [], reply: null }], notes: [], shownNotes: [], cwd: null, busy: true, showNudges: false, model: "", asking: null };
+const start: GentState = { projectId: "p", turns: [{ role: "user", text: "go" }, { role: "gent", steps: [], reply: null }], notes: [], shownNotes: [], cwd: null, busy: true, showNudges: false, model: "", asking: null, following: true };
 const play = (...events: GentEvent[]) => events.reduce(reduce, start);
 const gentTurn = (s: GentState) => s.turns[s.turns.length - 1] as Extract<GentState["turns"][number], { role: "gent" }>;
 
 describe("gent store", () => {
+  it("stops the board following him when the run ends", () => {
+    expect(play({ type: "done", cwd: "a", notes: [], stopped: false }).following).toBe(false);
+    expect(play({ type: "error", message: "x" }).following).toBe(false);
+  });
+
   it("builds the work log: notes stream per turn, tools fill in when they finish", () => {
     const s = play(
       { type: "note", turn: 1, text: "Look " },
