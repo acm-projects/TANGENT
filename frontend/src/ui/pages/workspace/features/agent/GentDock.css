@@ -949,19 +949,26 @@
  * dock and tab read as one shape */
 .gent-dock .gent-grip-tab {
   position: absolute;
-  bottom: -12px; /* whole px, like the size: a fractional spot shifts its noise off the dock's */
+  top: -12px; /* whole px, like the size: a fractional spot shifts its noise off the dock's */
   left: 50%;
   z-index: 3; /* above the dock's own rows, so nothing of theirs paints over the tab */
   box-shadow: none;
   filter: none;
   width: 64px;
-  /* taller than what shows: its rounded top and its fuzzy upper edge sink into the dock, and the clip cuts the tab
-   * off just inside the dock's bottom edge, so the sides run straight into the dock and the two inks meet with no seam */
+  /* taller than what shows: its lower part lies over the dock and fades into it (the mask), so tab and dock read as
+   * one shape */
   height: 44px;
-  /* hidden: tucked up into the dock, its clip moved up by as much so the cut stays on the dock's edge and the tab
-   * slides out of sight behind it; it tucks away quickly (ease-in) and drops out on the spring */
-  clip-path: inset(46px -12px 0 -12px); /* bottom above top: nothing shows, not even the fuzz on its bottom edge */
-  translate: -50% -18px;
+  /* where it overlaps the dock, the tab fades out downward and at its sides: its own pale rim would otherwise show as
+   * lines on the dock's ink. Above the dock's edge (12px) it is whole. */
+  mask-image:
+    linear-gradient(to bottom, #000 12px, transparent 12px),
+    linear-gradient(to bottom, #000 12px, transparent 32px),
+    linear-gradient(to right, transparent 2px, #000 14px, #000 calc(100% - 14px), transparent calc(100% - 2px));
+  mask-composite: add, intersect;
+  /* hidden: dropped down into the dock, its clip moved down by as much so the cut stays on the dock's edge and the tab
+   * sinks out of sight behind it; it falls under gravity (ease-in) and rises on the spring */
+  clip-path: inset(0 -12px 46px -12px); /* top below bottom: nothing shows */
+  translate: -50% 18px;
   pointer-events: none;
   transition:
     translate var(--motion-base) cubic-bezier(0.5, 0, 0.9, 0.5),
@@ -970,10 +977,7 @@
 
 /* only while the mouse is on the dock (focus alone leaves it hidden) */
 .gent-dock .gent-grip-tab[data-shown] {
-  clip-path: inset(8px -12px -12px -12px); /* the part past the dock's edge and 24px over it */
-  /* and it fades into the dock over 12px, past the dock's pale rim: a hard cut showed as a line where the two inks'
-   * shading differs by a few levels */
-  mask-image: linear-gradient(to bottom, transparent 8px, #000 20px);
+  clip-path: inset(-12px -12px 0 -12px);
   translate: -50% 0;
   pointer-events: auto;
   transition:
@@ -983,15 +987,15 @@
 
 .gent-dock .gent-grip-tab[data-inked="false"] {
   border: 1px solid var(--color-border-on-paper);
-  border-top: 0;
-  border-radius: 0 0 0.6rem 0.6rem;
+  border-bottom: 0;
+  border-radius: 0.6rem 0.6rem 0 0;
   background: var(--texture-grain), var(--color-surface);
   box-shadow: none;
 }
 
 .gent-dock .gent-grip {
   position: absolute;
-  inset: auto 0 0;
+  inset: 0 0 auto;
   display: grid;
   place-items: center;
   height: 1.56rem;
@@ -1019,28 +1023,4 @@
 
 .gent-dock .gent-grip:active {
   cursor: grabbing;
-}
-
-/* with the chat open the tab goes back on the dock's top edge, where the chat opens from: the same tab, mirrored */
-.gent-dock[data-mode="chat"] .gent-grip-tab {
-  top: -12px;
-  bottom: auto;
-  clip-path: inset(0 -12px 46px -12px);
-  translate: -50% 18px;
-}
-
-.gent-dock[data-mode="chat"] .gent-grip-tab[data-shown] {
-  clip-path: inset(-12px -12px 8px -12px);
-  mask-image: linear-gradient(to top, transparent 8px, #000 20px); /* fades into the dock, as on the bottom edge */
-  translate: -50% 0;
-}
-
-.gent-dock[data-mode="chat"] .gent-grip-tab[data-inked="false"] {
-  border-top: 1px solid var(--color-border-on-paper);
-  border-bottom: 0;
-  border-radius: 0.6rem 0.6rem 0 0;
-}
-
-.gent-dock[data-mode="chat"] .gent-grip {
-  inset: 0 0 auto;
 }
