@@ -67,7 +67,7 @@ export function GentDock() {
   const showing = mode === "pill" && !focused && !text ? (busy ? "status" : said ? "ended" : null) : null;
   // the bar's buttons are there only while the dock is hovered or focused: at rest the pill shrinks to Gent and his status
   const controls = hovered || focused;
-  useSpringWidth(panelRef, `${mode}:${status}:${controls}:${showing}`);
+  useSpringWidth(panelRef, `${mode}:${status}:${controls}:${showing}`, mode === "circle");
   // the closed dock leans toward a pointer that comes near it (not the open chat: you're reading that)
   // only an idle Gent is drawn to the pointer: while he works, the dock holds still
   const near = useMagnet(panelRef, mode !== "chat" && !busy && !asking && state === "idle");
@@ -348,7 +348,9 @@ function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
   return near;
 }
 
-function useSpringWidth(ref: React.RefObject<HTMLElement | null>, key: string) {
+/** `settle`: the same spring with no overshoot (back into the circle, which would otherwise dip narrower than Gent and
+ * swell back, breaking the illusion of one shape) */
+function useSpringWidth(ref: React.RefObject<HTMLElement | null>, key: string, settle = false) {
   const rest = useRef<number | null>(null);
   const running = useRef<AnimationPlaybackControls | null>(null);
   useEffect(() => {
@@ -371,14 +373,14 @@ function useSpringWidth(ref: React.RefObject<HTMLElement | null>, key: string) {
     rest.current = to;
     if (from === null || Math.abs(from - to) < 1 || reducedMotion()) return;
     el.style.width = `${from}px`;
-    const spin = animate(el, { width: `${to}px` }, spring.pin);
+    const spin = animate(el, { width: `${to}px` }, settle ? { ...spring.pin, bounce: 0 } : spring.pin);
     running.current = spin;
     void spin.then(() => {
       if (running.current !== spin) return;
       running.current = null;
       el.style.width = "";
     });
-  }, [ref, key]);
+  }, [ref, key, settle]);
 }
 
 function Conversation({ turns, busy, open }: { turns: GentTurn[]; busy: boolean; open: boolean }) {

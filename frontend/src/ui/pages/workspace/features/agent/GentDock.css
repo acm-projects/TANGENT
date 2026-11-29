@@ -191,6 +191,11 @@
   cursor: pointer;
 }
 
+/* back into the circle its corners round off without overshooting (the width settles the same way, useSpringWidth) */
+.gent-dock[data-mode="circle"]:not([data-magnet]) {
+  transition-timing-function: var(--ease-out);
+}
+
 /* Magnetic (GentDock.tsx useMagnet): a pointer nearby tugs the dock toward it, Gent leaning further than his dock,
  * and the dock swells a touch; pressed, it gives. Springs back when the pointer goes. */
 .gent-dock {
