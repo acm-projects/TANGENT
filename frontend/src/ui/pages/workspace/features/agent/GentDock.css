@@ -157,7 +157,7 @@
   transition: scale var(--motion-fast) var(--ease-out);
 }
 
-/* the avatar (GentAvatar.tsx, a Rive canvas): its ink is this box's colour, his ink on paper by default */
+/* the avatar (GentAvatar.tsx) draws in currentColor: his ink on paper by default */
 .gent-avatar {
   --avatar-ink: var(--gent-ink);
   display: block;

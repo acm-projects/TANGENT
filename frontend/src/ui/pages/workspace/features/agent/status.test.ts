@@ -20,7 +20,7 @@ describe("Gent's status and avatar", () => {
 
   it("is thinking while he writes his note, and idle at home when not busy", () => {
     expect(statusLine(working([{ kind: "note", turn: 1, text: "Splitting this into three." }]))).toBe("Thinking…");
-    expect(avatarState(working([{ kind: "note", turn: 1, text: "x" }]), "here")).toBe("talking");
+    expect(avatarState(working([{ kind: "note", turn: 1, text: "x" }]), "here")).toBe("thinking");
     expect(statusLine({ busy: false, turns: [], cwd: null })).toBe("Ready");
     expect(avatarState({ busy: false, turns: [] }, "here")).toBe("idle");
   });
@@ -41,8 +41,13 @@ describe("Gent's status and avatar", () => {
     expect(statusLine(working([waiting({ for: "question" })]))).toBe("Waiting on a card's question…");
   });
 
-  it("is travelling whenever he's between stations", () => {
-    expect(avatarState(working([]), "away")).toBe("travelling");
+  it("takes off and lands, and acts out the tool he's running", () => {
+    expect(avatarState(working([]), "leaving")).toBe("leaving");
+    expect(avatarState(working([]), "arriving")).toBe("arriving");
+    const running = (name: string) => working([{ kind: "tool", id: "t", turn: 1, name, args: {} }]);
+    expect(avatarState(running("merge"), "here")).toBe("merge");
+    expect(avatarState(running("ask_user"), "here")).toBe("waiting");
+    expect(avatarState(running("cat"), "here")).toBe("thinking");
   });
 
   it("finds the card at an address, and nothing at one that isn't on the board", () => {

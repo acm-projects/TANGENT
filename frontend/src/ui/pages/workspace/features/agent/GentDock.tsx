@@ -189,7 +189,7 @@ export function GentDock() {
         {/* the pill row: the composer in every size (only the socket shows in the circle) */}
         <div className="gent-dock-bar">
           <span ref={socket} className="gent-socket" data-home={home || undefined} data-phase={phase}>
-            <GentAvatar state={state} size={30} />
+            <GentAvatar state={!busy && outcome?.kind === "done" ? "success" : !busy && outcome?.kind === "error" ? "failure" : state} size={30} />
           </span>
           <span role="status" className="gent-live">{busy ? status : (outcome?.label ?? "")}</span>
           {showing === "status" && <NowLine status={status} />}

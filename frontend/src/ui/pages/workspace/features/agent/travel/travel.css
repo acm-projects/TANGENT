@@ -54,10 +54,6 @@
   translate: -50% -35%;
 }
 
-.gent-perch[data-low] .gent-avatar {
-  transform-origin: 50% 35%;
-}
-
 .gent-perch[data-phase="here"] {
   scale: 1;
   transition: scale var(--motion-spring) var(--ease-spring);
@@ -65,12 +61,16 @@
 
 .gent-perch .gent-avatar {
   display: block;
-  /* a fixed box, unzoomed by scale: the Rive canvas sizes itself once, from the box, before --unzoom lands */
-  width: 2.5rem;
-  height: 2.5rem;
-  scale: var(--unzoom);
-  transform-origin: 50% 78%;
-  filter: var(--shadow-floating-drop);
+  /* the dock's circle, on the card: a round panel of his ink with him in white, unzoomed so the map's zoom
+     doesn't shrink him */
+  --avatar-ink: var(--on-gent-ink);
+  box-sizing: border-box;
+  width: calc(2.5rem * var(--unzoom));
+  height: calc(2.5rem * var(--unzoom));
+  padding: calc(0.3rem * var(--unzoom));
+  border-radius: var(--radius-full);
+  background: var(--gent-ink);
+  box-shadow: var(--shadow-floating);
 }
 
 /* where he went, when that's off screen: a blue arrowhead on the edge, pointing at him */
