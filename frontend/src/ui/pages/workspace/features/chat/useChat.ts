@@ -5,6 +5,7 @@ import { selectExhibits, selectIsLeaf, selectThreadPlan, type ThreadPlanItem, us
 import { selectCardInCourt } from "@/store/debateStore";
 import { forkNode, isPending, redirectToCopy, refreshTree, splitNode, switchToFork } from "../mindmap/nodeActions";
 import { uploadAttachments } from "./attachments";
+import { useUploadsStore } from "@/store/uploadsStore";
 
 /**
  * Everything the chat panel does, with no UI in it (DESIGN.md Rule 5).
@@ -187,6 +188,7 @@ export function useChat() {
       if (!projectId) return;
       try {
         await uploadAttachments(api.sources, projectId, nodeId, files);
+        void useUploadsStore.getState().load(projectId);
       } catch (e) {
         setError(apiErrorMessage(e, "Could not attach the file; nothing was sent."));
         return;

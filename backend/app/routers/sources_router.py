@@ -35,6 +35,7 @@ class SourceOut(BaseModel):
     thumbnail_url: Optional[str] = None
     use_count: int = 0  # assistant replies in this project that cite it
     status: str  # ready | processing | on_demand | unavailable
+    created_at: Optional[str] = None  # when it was added: the chat shows an upload on the message it came with
 
 
 def _out(row, cited: int = 0) -> SourceOut:
@@ -44,6 +45,7 @@ def _out(row, cited: int = 0) -> SourceOut:
         status=full_text_state(row), origin=row["source"], scope="node" if row["node_id"] else "global",
         node_id=str(row["node_id"]) if row["node_id"] else None,
         url=paper_url(row), use_count=cited,
+        created_at=row["created_at"].isoformat() if row.get("created_at") else None,
     )
 
 

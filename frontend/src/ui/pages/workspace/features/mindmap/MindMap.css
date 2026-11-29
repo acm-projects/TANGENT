@@ -571,6 +571,52 @@
   isolation: isolate; /* the sheets go under the card's own paper (the Panel's ::before), not under the board */
 }
 
+/* A file uploaded to the card: a slip tucked behind its lower right edge, only its bottom (the file's icon and name)
+ * showing under the card, held on by a paperclip over the edge. Behind the card, so the card itself stays clear. */
+.mindmap-node-file {
+  position: absolute;
+  right: 0.9rem;
+  bottom: -1.75rem;
+  z-index: -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: min(11rem, 75%);
+  padding: 1.6rem var(--space-2) 0.3rem var(--space-3);
+  rotate: 2.5deg;
+  pointer-events: none;
+  color: var(--color-text-on-paper);
+}
+
+.mindmap-node-file [data-ui="icon"] {
+  flex: none;
+  color: var(--color-string);
+}
+
+.mindmap-node-file-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mindmap-node-file-more {
+  flex: none;
+  color: var(--color-text-on-paper-muted);
+}
+
+/* the clip bites the card's bottom edge and the slip together */
+.mindmap-node-file-clip {
+  position: absolute;
+  right: 1.7rem;
+  bottom: -1.15rem;
+  z-index: 2;
+  pointer-events: none;
+  width: 0.8rem;
+  height: 1.9rem;
+  rotate: -6deg;
+}
+
 .mindmap-node-stack,
 .mindmap-node-stack > span {
   position: absolute;

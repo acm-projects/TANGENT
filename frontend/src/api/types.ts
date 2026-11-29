@@ -298,6 +298,8 @@ export interface Source {
   use_count: number;
   /** Whether the research tools can read its full text yet. */
   status?: "ready" | "processing" | "on_demand" | "unavailable";
+  /** When it was added (ISO); older servers leave it out. */
+  created_at?: string | null;
 }
 
 /** shares_router.py: status of a row in a project's member list. */

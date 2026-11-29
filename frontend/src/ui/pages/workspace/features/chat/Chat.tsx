@@ -3,6 +3,7 @@
 import { type CSSProperties, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useChatLayout } from "@/store/chatLayout";
 import { useTreeStore } from "@/store/treeStore";
+import { useUploadsStore, withUploads } from "@/store/uploadsStore";
 import { Button, Frame, Icon, Loading, Panel, Text } from "@/ui/library";
 import { UNTITLED, UNTITLED_MERGE } from "../mindmap/toFlow";
 import { useSearchHighlight } from "./searchHighlight";
@@ -55,6 +56,7 @@ type HistoryListProps = {
 
 function HistoryList({ items, activeNodeId, streaming, canRetry, branch, retry, edit }: HistoryListProps) {
   const activeInCourt = useTreeStore(selectCardInCourt(activeNodeId));
+  const uploads = useUploadsStore((s) => s.byNode);
   return (
     <>
       {items.map((item, i) => {
@@ -101,7 +103,7 @@ function HistoryList({ items, activeNodeId, streaming, canRetry, branch, retry, 
                 <Loading />
               </Frame>
             )}
-            {item.messages?.map((message, j, all) => (
+            {item.messages && withUploads(item.messages, uploads[item.node.id] ?? []).map((message, j, all) => (
               <MessageBubble
                 key={`${item.node.id}-${message.seq}-${message.role}`}
                 message={message}

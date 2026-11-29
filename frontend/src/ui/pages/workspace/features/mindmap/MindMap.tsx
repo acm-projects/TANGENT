@@ -8,6 +8,7 @@ import { apiErrorMessage, OFFLINE } from "@/api";
 import { useShallow } from "zustand/react/shallow";
 import { useGentStore } from "@/store/gentStore";
 import { selectThread, useTreeStore } from "@/store/treeStore";
+import { useUploadsStore } from "@/store/uploadsStore";
 import { Button, Frame, Link, Loading, Panel, Text } from "@/ui/library";
 import { glideEase, glideMs, spring } from "@/ui/library/tokens/motion";
 import { MapProject, Merge, MindMapNode, ReportMapError, StaggerPinIn } from "./components/MindMapNode";
@@ -207,6 +208,8 @@ export function MindMap({ slug, projectId, className }: MindMapProps) {
   const cardCount = Object.keys(structure.nodesById).length;
   const { nodes, edges } = useMemo(() => toFlow(structure), [structure]);
   const [stagger, setStagger] = useState(true);
+  // the files uploaded to each card, clipped to it (MindMapNode) and shown on the message each came with (Chat)
+  useEffect(() => void useUploadsStore.getState().load(projectId), [projectId]);
   const [actionError, setActionError] = useState<string | null>(null);
   // A failed action's reason is read once, not kept: it lifts off after a few seconds (a new one restarts the wait).
   useEffect(() => {

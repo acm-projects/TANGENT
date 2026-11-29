@@ -1,3 +1,4 @@
+import { useUploadsStore } from "@/store/uploadsStore";
 import { useEffect, useState } from "react";
 import { api } from "@/api";
 import type { Source } from "@/api/types";
@@ -32,6 +33,7 @@ export function useSources(projectId: string, nodeId: string | null) {
         const source = await api.sources.add(projectId, file, nodeId ?? undefined);
         setSources((prev) => [...(prev ?? []), source]);
       }
+      void useUploadsStore.getState().load(projectId); // the card it went on shows it clipped
     } catch {
       setError("Upload failed.");
     } finally {
