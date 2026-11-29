@@ -16,7 +16,6 @@ import { SharePanel } from "../../toolbar/components/SharePanel";
 import { compactNode, confirmedForks, deleteNode, forkNode, isPending, loadChats, resetProject, tagNode } from "../nodeActions";
 import type { MindMapFlowNode } from "../toFlow";
 import { useDragAction } from "./DragAction";
-import { QuestionPrompt } from "./QuestionPrompt";
 import { TagMark } from "./TagMark";
 import { TagPicker } from "./TagPicker";
 
@@ -172,11 +171,6 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
       .map((node) => node.title ?? node.id)
       .join(", ");
   });
-  // a question card shows its question until it's answered, and again whenever it's picked (to answer another way)
-  const asking = useTreeStore((s) => {
-    const node = s.nodesById[id];
-    return node?.node_type === "question" && node.question && (!node.question.answers.length || s.activeNodeId === id) ? node : null;
-  });
   // a question Gent asked is in his ink, not on paper
   const gentAsked = useTreeStore((s) => s.nodesById[id]?.question?.asker.by === "gent");
   // ...and once it has landed with the card not picked, a "New" slip waits on it until it is (treeStore unread)
@@ -273,9 +267,9 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
           transition: peeled ? spring.peel : undefined,
         }}
         // a card holding its question stays put while its choices are clicked
-        whileHover={asking ? undefined : { y: onPath ? -8 : -4, rotate: rest + tilt * 1.5, transition: spring.lift }}
+        whileHover={{ y: onPath ? -8 : -4, rotate: rest + tilt * 1.5, transition: spring.lift }}
         // pressed onto its pin as it's picked
-        whileTap={asking ? undefined : { y: 0, scale: 0.97, rotate: 0, transition: spring.lift }}
+        whileTap={{ y: 0, scale: 0.97, rotate: 0, transition: spring.lift }}
         transition={{ ...spring.pin, delay: stagger ? Math.max(0, positionAbsoluteY / ROW_HEIGHT) * 0.12 : 0 }}
         className="mindmap-node-body"
       >
@@ -289,17 +283,9 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
           </span>
         )}
         <Panel
-          // a card asking its question holds the choices and Answer button, which can't sit inside a <button>
-          {...(asking
-            ? {
-                as: "div" as const,
-                tabIndex: 0,
-                role: "group",
-                "aria-label": `Question card: ${data.title}`,
-                onKeyDown: (e: ReactKeyboardEvent<HTMLElement>) =>
-                  e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), useTreeStore.getState().setActive(id)),
-              }
-            : { as: "button" as const, type: "button" as const })}
+          // a question card is answered in the chat once it's opened (QuestionPrompt there): on the board it's a card
+          as="button"
+          type="button"
           {...(gentAsked
             ? { material: "ink" as const, seed: parseInt(id.slice(0, 6), 16) }
             : { material: "paper" as const, stock, edge: "torn" as const })}
@@ -383,7 +369,6 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
               <Text as="span" size="xs" content={tagName} />
             </Frame>
           )}
-          {asking && <QuestionPrompt node={asking} />}
         </Panel>
       </motion.div>
       <Frame

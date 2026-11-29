@@ -1019,17 +1019,17 @@
   min-width: 0;
 }
 
-/* a single-choice option is a button: a click picks it, Answer sends it */
+/* an option is a row: a mark, then its label and description. A click picks it, Answer sends it. */
 .question-choice {
   flex: 1;
   min-width: 0;
+  min-height: 2.75rem;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  align-items: flex-start;
+  gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
-  border-radius: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text);
   font: inherit;
@@ -1037,12 +1037,18 @@
   cursor: pointer;
   transition:
     border-color var(--motion-fast) var(--ease-out),
-    background var(--motion-fast) var(--ease-out);
+    background var(--motion-fast) var(--ease-out),
+    scale var(--motion-fast) var(--ease-out);
 }
 
 .question-choice:hover:not(:disabled) {
-  border-color: var(--color-border-emphasis);
   background: color-mix(in srgb, var(--color-text) 5%, transparent);
+}
+
+/* feedback on the press itself, not on release */
+.question-choice:active:not(:disabled) {
+  scale: 0.985;
+  transition-duration: 60ms;
 }
 
 .question-choice:focus-visible {
@@ -1050,11 +1056,71 @@
   outline-offset: 2px;
 }
 
-/* the choice the user picked: red, as the user's own choices are everywhere */
+.question-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.question-choice-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+/* the asker's pick: a quiet stamp beside it, never preselected */
+.question-recommended {
+  color: var(--color-text-muted);
+  letter-spacing: 0.04em;
+}
+
+/* the ring (or box), filled in red when picked: red is the user's own choice everywhere */
+.question-mark {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle, var(--color-string) 0 45%, transparent 50%) center / 0 0 no-repeat;
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    background-size var(--motion-base) var(--ease-spring);
+}
+
+.question-mark[data-multi] {
+  border-radius: 3px;
+  background-image: linear-gradient(var(--color-string), var(--color-string));
+}
+
+.question-choice:hover:not(:disabled) .question-mark {
+  border-color: var(--color-text-secondary);
+}
+
 .question-choice[aria-pressed="true"] {
-  border-bottom-color: var(--color-string);
-  background: color-mix(in srgb, var(--color-string) 8%, transparent);
-  box-shadow: inset 3px 0 0 var(--color-string);
+  border-color: color-mix(in srgb, var(--color-string) 35%, transparent);
+  background: color-mix(in srgb, var(--color-string) 7%, transparent);
+}
+
+.question-choice[aria-pressed="true"] .question-mark {
+  border-color: var(--color-string);
+  background-size: 100% 100%;
+}
+
+.question-mark[data-multi] {
+  background-size: 0 0;
+}
+
+.question-choice[aria-pressed="true"] .question-mark[data-multi] {
+  background-size: 60% 60%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .question-choice:active:not(:disabled) {
+    scale: none;
+  }
 }
 
 .question-other {
@@ -1081,3 +1147,24 @@
   transition: color var(--motion-base) var(--ease-out);
 }
 
+
+/* own words: a ruled line to write on, lined up with the options' labels (past their marks) */
+.question-other {
+  width: auto;
+  align-self: stretch;
+  margin-inline: calc(var(--space-3) + 1rem + var(--space-3)) var(--space-3);
+}
+
+.question-other input,
+input.question-other {
+  border: 0;
+  border-bottom: 1px dashed var(--color-border-strong);
+  border-radius: 0;
+  background: none;
+}
+
+.question-other input:focus-visible,
+input.question-other:focus-visible {
+  outline: none;
+  border-bottom: 1px solid var(--color-string);
+}

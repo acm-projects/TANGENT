@@ -14,6 +14,7 @@ import { BranchDivider } from "./components/BranchDivider";
 import { MessageBubble } from "./components/MessageBubble";
 import { MessageField } from "./components/MessageField";
 import { QuestionRecord } from "./components/QuestionRecord";
+import { QuestionPrompt } from "../mindmap/components/QuestionPrompt";
 import { type HistoryItem, useChat } from "./useChat";
 import "./Chat.css";
 
@@ -86,7 +87,16 @@ function HistoryList({ items, activeNodeId, streaming, canRetry, branch, retry, 
             )}
             {/* a question card: what was asked, and the answer that led on down this thread */}
             {item.node.node_type === "question" && item.node.question && (
-              <QuestionRecord node={item.node} next={nextNodeId(items, i)} />
+              // opened, it's answered here (each answer opens a branch); further up the thread, a record of it
+              isActive ? (
+                <Frame as="li" className="chat-question">
+                  <Panel stock="slip" elevation="floating" className="chat-question-slip">
+                    <QuestionPrompt node={item.node} />
+                  </Panel>
+                </Frame>
+              ) : (
+                <QuestionRecord node={item.node} next={nextNodeId(items, i)} />
+              )
             )}
             {item.messages === undefined && (
               <Frame as="li">

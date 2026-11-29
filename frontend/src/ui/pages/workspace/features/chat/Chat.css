@@ -1279,3 +1279,19 @@
 .chat-head {
   margin-inline: calc(-1 * var(--space-3));
 }
+
+/* a question card, opened: its question is answered here, on a slip in the thread (QuestionPrompt) */
+.chat-question {
+  list-style: none;
+}
+
+.chat-question-slip {
+  padding: var(--space-4);
+}
+
+.chat-question-slip .question-prompt {
+  width: 100%;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}

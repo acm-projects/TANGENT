@@ -84,7 +84,6 @@ export function QuestionPrompt({ node }: QuestionPromptProps) {
           {/* the asker's pick goes first, unstyled: only its place and label say it's recommended */}
           {[...q.options].sort((a, b) => Number(b.label === q.recommended) - Number(a.label === q.recommended)).map((o) => {
             const recommended = o.label === q.recommended;
-            const label = `${o.label}${recommended ? " (Recommended)" : ""}`;
             return (
               <Frame key={o.label} direction="row" gap="2" align="center" className="question-option">
                 {/* a click only picks it (one choice: it replaces the pick and own words; several: it toggles); Answer sends */}
@@ -99,8 +98,15 @@ export function QuestionPrompt({ node }: QuestionPromptProps) {
                       : (setPicked([o.label]), setOwn(""))
                   }
                 >
-                  <Text as="span" size="s" content={label} />
-                  {o.description && <Text as="span" size="xs" hierarchy="tertiary" content={o.description} />}
+                  {/* a radio's ring (a box when several can be picked), filled once it's picked */}
+                  <span className="question-mark" data-multi={multiChoice || undefined} aria-hidden="true" />
+                  <span className="question-choice-text">
+                    <span className="question-choice-label">
+                      <Text as="span" size="s" content={o.label} />
+                      {recommended && <Text as="span" face="stamp" size="xxs" className="question-recommended" content="Recommended" />}
+                    </span>
+                    {o.description && <Text as="span" size="xs" hierarchy="tertiary" content={o.description} />}
+                  </span>
                 </button>
                 {!multiChoice && branchOf(o.label)}
               </Frame>

@@ -2,7 +2,7 @@ import type { NodeMeta } from "@/api/types";
 import { Frame, Icon, InkPanel, Panel, Text } from "@/ui/library";
 
 /* A question card in the chat history: what was asked, and the answer that led down this thread (ticked: red for the
- * user's, blue for Gent's). The question itself is answered on the card, on the map. Styles: ../Chat.css. */
+ * user's, blue for Gent's). The question itself is answered when its card is open (QuestionPrompt, in the chat). Styles: ../Chat.css. */
 
 const said = (a: string | string[]) => (Array.isArray(a) ? a.join(", ") : a);
 
@@ -36,7 +36,7 @@ export function QuestionRecord({ node, next }: { node: NodeMeta; next?: string }
           </li>
         ))}
       </ul>
-      {!taken && <Text size="xs" hierarchy="tertiary" content={q.answers.length ? `Answered ${q.answers.map((a) => `“${said(a.answer)}”`).join(", ")} on other branches. Answer on the card, on the map.` : "Answer it on the card, on the map: each answer opens a branch."} />}
+      {!taken && <Text size="xs" hierarchy="tertiary" content={q.answers.length ? `Answered ${q.answers.map((a) => `“${said(a.answer)}”`).join(", ")} on other branches. Open the card to answer it another way.` : "Open the card to answer it: each answer opens a branch."} />}
     </>
   );
   // a paper slip if the user answered, Gent's ink if he did
