@@ -945,7 +945,17 @@
    * off just inside the dock's top edge, so the sides run straight into the dock and the two inks meet with no seam */
   height: 2.2rem;
   clip-path: inset(-12px -12px 23px -12px);
+  /* only while the pointer is on the dock (or focus is in it): it rises out of the edge */
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% 0.5rem;
+  transition: opacity var(--motion-fast) var(--ease-out), translate var(--motion-spring) var(--ease-spring);
+}
+
+.gent-dock .gent-grip-tab[data-shown] {
+  opacity: 1;
   pointer-events: auto;
+  translate: -50% 0;
 }
 
 .gent-dock .gent-grip-tab[data-inked="false"] {
