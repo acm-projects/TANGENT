@@ -55,3 +55,17 @@ export function withUploads(messages: ChatMessage[], uploads: Upload[]): ChatMes
   if (on.size === 0) return messages;
   return messages.map((m, i) => (on.has(i) ? { ...m, attachments: [...(m.attachments ?? []), ...on.get(i)!] } : m));
 }
+
+/** Open an upload's PDF in a new tab. The tab is opened inside the click (one opened after the download is blocked as
+ * a pop-up), then pointed at the file once it's fetched with the session's token. */
+export async function openUpload(projectId: string, nodeId: string, upload: Upload) {
+  const tab = window.open("", "_blank");
+  if (!tab) return;
+  try {
+    const url = URL.createObjectURL(await api.sources.file(projectId, upload.id, nodeId));
+    tab.location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60_000); // the tab has loaded it by then
+  } catch {
+    tab.close();
+  }
+}

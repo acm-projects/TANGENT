@@ -43,6 +43,30 @@ const TOOLBAR_ROOM = 88;
 const KEY_STEP = 32;
 type ChatProps = { className?: string };
 
+/** A debate card's way back to court is only wanted while its part of the thread is what you're reading: once that
+ * part's end has scrolled up past the top 40% of the sheet (you're on the cards below it), its bar rises away. Set
+ * on the bar itself on scroll and on resize, so the list doesn't re-render as you scroll. */
+function useCourtBarsAway(scroller: HTMLElement | null) {
+  useEffect(() => {
+    if (!scroller) return;
+    const update = () => {
+      const line = scroller.getBoundingClientRect().top + scroller.clientHeight * 0.4;
+      for (const bar of scroller.querySelectorAll<HTMLElement>(".chat-court-bar")) {
+        const part = bar.nextElementSibling;
+        bar.toggleAttribute("data-away", !!part && part.getBoundingClientRect().bottom < line);
+      }
+    };
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    const sizes = new ResizeObserver(update);
+    if (scroller.firstElementChild) sizes.observe(scroller.firstElementChild);
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      sizes.disconnect();
+    };
+  }, [scroller]);
+}
+
 type HistoryListProps = {
   items: HistoryItem[];
   activeNodeId: string | null;
@@ -199,6 +223,7 @@ export function Chat({ className }: ChatProps) {
   // an open search marks its words in the thread too, and brings the picked card's first one into view
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   useSearchHighlight(scroller, chat.activeNodeId, `${chat.activeNodeId}:${loaded}:${JSON.stringify(fronts)}`);
+  useCourtBarsAway(scroller);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;

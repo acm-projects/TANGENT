@@ -107,6 +107,8 @@ for (const [id, parent, fork, title] of [["g-1", "p-5-root", 0, "Hunter-gatherer
 
 const sources: Source[] = [
   { id: "p12", name: "Langgut et al. 2013, Climate and the Late Bronze Collapse", kind: "pdf", origin: "upload", scope: "global", node_id: null, url: null, thumbnail_url: null, use_count: 2, status: "ready" },
+  // uploaded with n-3's first question: clipped to its card, and shown on that message
+  { id: "p14", name: "Langgut 2013 - Sea of Galilee pollen core.pdf", kind: "pdf", origin: "upload", scope: "node", node_id: "n-3", url: null, thumbnail_url: null, use_count: 1, status: "ready", created_at: "2000-01-01T00:00:00Z" },
   { id: "p13", name: "Cline, 1177 B.C.: The Year Civilization Collapsed", kind: "link", origin: "s2", scope: "global", node_id: null, url: "https://example.com", thumbnail_url: null, use_count: 0, status: "on_demand" },
 ];
 

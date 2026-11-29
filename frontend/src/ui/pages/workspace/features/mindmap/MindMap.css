@@ -571,21 +571,27 @@
   isolation: isolate; /* the sheets go under the card's own paper (the Panel's ::before), not under the board */
 }
 
-/* A file uploaded to the card: a slip tucked behind its lower right edge, only its bottom (the file's icon and name)
- * showing under the card, held on by a paperclip over the edge. Behind the card, so the card itself stays clear. */
+/* A file uploaded to the card: a slip clipped over its top edge, left of the pin, in front of the card (it may lap
+ * the title a little; its name stays readable). Clicking it opens the file; it rises under the pointer to say so. */
 .mindmap-node-file {
   position: absolute;
-  right: 0.9rem;
-  bottom: -1.75rem;
-  z-index: -1;
+  left: 0.8rem;
+  top: -1.05rem;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  max-width: min(11rem, 75%);
-  padding: 1.6rem var(--space-2) 0.3rem var(--space-3);
-  rotate: 2.5deg;
-  pointer-events: none;
+  max-width: min(14rem, calc(100% - 1.6rem));
+  padding: 0.3rem var(--space-3) 0.3rem 1.4rem;
+  font: inherit;
+  rotate: -2deg;
   color: var(--color-text-on-paper);
+  cursor: pointer;
+  transition: translate var(--motion-spring) var(--ease-spring);
+}
+
+.mindmap-node-file:hover {
+  translate: 0 -3px;
 }
 
 .mindmap-node-file [data-ui="icon"] {
@@ -608,9 +614,9 @@
 /* the clip bites the card's bottom edge and the slip together */
 .mindmap-node-file-clip {
   position: absolute;
-  right: 1.7rem;
-  bottom: -1.15rem;
-  z-index: 2;
+  left: 1.05rem;
+  top: -1.55rem;
+  z-index: 3;
   pointer-events: none;
   width: 0.8rem;
   height: 1.9rem;

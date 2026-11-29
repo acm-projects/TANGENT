@@ -10,7 +10,7 @@ import { nodeStation, useGentStation } from "@/store/gentStations";
 import { selectCardInCourt } from "@/store/debateStore";
 import { ROW_HEIGHT } from "@/store/layout";
 import { useTreeStore } from "@/store/treeStore";
-import { selectUploads, useUploadsStore } from "@/store/uploadsStore";
+import { openUpload, selectUploads, useUploadsStore } from "@/store/uploadsStore";
 import { splitMatches } from "../../toolbar/highlight";
 import { StartDebate } from "../../debate/components/StartDebate";
 import { SharePanel } from "../../toolbar/components/SharePanel";
@@ -278,15 +278,27 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
         {/* a compact card is the thread above pressed into one: the sheets it was pressed from fan out under it */}
         {/* a debate's verdict is a certificate: its ribbon hangs from under the card */}
         {data.debate && <span className="mindmap-node-ribbon" aria-hidden="true" />}
-        {/* a file uploaded to this card: a slip clipped on behind its lower edge, its name showing below the card */}
+        {/* a file uploaded to this card: a slip clipped over its top edge; clicking it opens the PDF */}
         {uploads.length > 0 && (
-          <Panel as="div" stock="slip" elevation="floating" className="mindmap-node-file" title={uploads.map((u) => u.name).join("\n")}>
+          <Panel
+            as="button"
+            type="button"
+            stock="slip"
+            elevation="floating"
+            className="mindmap-node-file nopan nodrag"
+            title={uploads.map((u) => u.name).join("\n")}
+            aria-label={`Open ${uploads[0]!.name}`}
+            onClick={(e: MouseEvent) => {
+              e.stopPropagation();
+              if (project) void openUpload(project.projectId, id, uploads[0]!);
+            }}
+          >
             <Icon icon={TAG_ICON[uploads[0]!.kind] ?? "draft"} size="s" />
-            <Text as="span" size="xxs" className="mindmap-node-file-name" content={uploads[0]!.name} />
-            {uploads.length > 1 && <Text as="span" size="xxs" className="mindmap-node-file-more" content={`+${uploads.length - 1}`} />}
+            <Text as="span" size="s" className="mindmap-node-file-name" content={uploads[0]!.name} />
+            {uploads.length > 1 && <Text as="span" size="s" className="mindmap-node-file-more" content={`+${uploads.length - 1}`} />}
           </Panel>
         )}
-        {/* the clip, over the card's edge (the slip behind can't lift it above the card) */}
+        {/* the clip holding it on, over the slip and the card's edge */}
         {uploads.length > 0 && <Decal kind="paperclip" className="mindmap-node-file-clip" />}
         {data.compact && (
           <span className="mindmap-node-stack" aria-hidden="true">

@@ -183,6 +183,16 @@
 
 .chat-court-bar > * {
   pointer-events: auto;
+  transition:
+    translate var(--motion-spring) var(--ease-spring),
+    opacity var(--motion-base) var(--ease-out);
+}
+
+/* past its debate's part of the thread (useCourtBarsAway): it rises out of the way */
+.chat-court-bar[data-away] > * {
+  translate: 0 -150%;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .chat-court-bar .enter-court-button {
