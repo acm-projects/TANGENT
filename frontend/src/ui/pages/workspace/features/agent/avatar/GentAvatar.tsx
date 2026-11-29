@@ -230,7 +230,7 @@ export function GentAvatar({ state, near = false, size, className }: GentAvatarP
     let stopped = false;
     const go = (vals: Array<[Key, Value, Transition]>) =>
       (live = vals.map(([k, v, t]) => animate(rig[k], (typeof v === "function" ? v(rig[k].get()) : v) as never, still ? { duration: 0 } : t)));
-    // spring into the pose (arriving and leaving start from wherever they are); spin settles on the nearest whole
+    // spring into the pose (a script without one starts from wherever he is); spin settles on the nearest whole
     // turn, so the pair never unwinds the long way round
     const turn = Math.round(rig.spin.get() / (2 * PI)) * 2 * PI;
     const pose = script.pose || !script.steps.length ? { ...REST, ...script.pose, spin: turn } : null;
