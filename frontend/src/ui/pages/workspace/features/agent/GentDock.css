@@ -938,8 +938,11 @@
   left: 50%;
   translate: -50% 0;
   z-index: 0;
-  width: 3rem;
-  height: 1.25rem;
+  width: 3.25rem;
+  /* taller than what shows: its rounded bottom and its fuzzy lower edge sink into the dock, and the clip cuts the tab
+   * off just inside the dock's top edge, so the sides run straight into the dock and the two inks meet with no seam */
+  height: 2.2rem;
+  clip-path: inset(-12px -12px 23px -12px);
   pointer-events: auto;
 }
 
@@ -951,11 +954,11 @@
 }
 
 .gent-dock .gent-grip {
-  position: relative;
+  position: absolute;
+  inset: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 100%;
+  height: 1.25rem;
   padding: 0;
   border: 0;
   background: none;

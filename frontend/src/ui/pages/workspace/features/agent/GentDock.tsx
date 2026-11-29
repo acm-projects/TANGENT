@@ -167,7 +167,7 @@ export function GentDock() {
         {/* a tab of the same ink on the dock's top edge, merged with it into one shape: click it, or drag up to open
             the chat and down to close it */}
         {mode !== "circle" && (
-          <InkPanel as="div" inked={home} radius={12} seed={9} className="gent-grip-tab">
+          <InkPanel as="div" inked={home} radius={9} seed={9} className="gent-grip-tab">
             <button
               type="button"
               className="gent-grip"
