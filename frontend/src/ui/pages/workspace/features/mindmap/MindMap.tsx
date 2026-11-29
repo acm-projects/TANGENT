@@ -39,6 +39,8 @@ const MIN_READABLE = 0.5;
 /** Where a picked card's centre sits in the clear part, top to bottom: the middle of its bottom third, so the tree
  * above it shows. */
 const FOCUS_Y = 5 / 6;
+/** How far the camera zooms for a picked card: never below a readable size, never so close the tree around it goes. */
+const FOCUS_ZOOM = { min: 0.7, max: 1.15 };
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -64,6 +66,17 @@ function Camera() {
   const { getInternalNode, getViewport, setViewport } = useReactFlow();
   // The cards' box on the board. A card's position is its top centre (nodeOrigin [0.5, 0]); one not measured yet
   // (a merge, a branch made a moment ago) counts as a card's least size.
+  /** The zoom for a picked card: its neighbourhood fits the clear part (the room above it, as it sits low), clamped to
+   * FOCUS_ZOOM so the card always reads and never fills the board. */
+  const focusZoom = (id: string, clear: Box) => {
+    const t = useTreeStore.getState();
+    const parent = t.nodesById[id]?.parent_id ?? null;
+    const near = [id, ...(parent ? [parent, ...(t.childrenByParent[parent] ?? [])] : []), t.nodesById[parent ?? ""]?.parent_id ?? null]
+      .filter((n): n is string => Boolean(n && t.nodesById[n]));
+    const nb = boundsOf(near);
+    const fit = Math.min(clear.width / (nb.width + 2 * MARGIN), (clear.height * FOCUS_Y) / (nb.height + TRAY_ROOM));
+    return Math.min(FOCUS_ZOOM.max, Math.max(FOCUS_ZOOM.min, fit));
+  };
   const boundsOf = (ids: string[]): Box => {
     const boxes = ids.flatMap((id) => {
       const n = getInternalNode(id);
@@ -111,7 +124,9 @@ function Camera() {
       // a picked card keeps the room its tray takes below it
       const b = { ...measured, height: measured.height + (active ? TRAY_ROOM : 0) };
       // zoom out only for a set of hits that can't fit at this zoom, never past readable
-      const z = fitAll ? Math.max(MIN_READABLE, Math.min(zoom, clear.width / b.width, clear.height / b.height)) : zoom;
+      // a picked card: zoomed so it reads and the cards around it show (its parent and grandparent above, its
+      // siblings beside), within a readable range; search hits only zoom out as far as they need
+      const z = fitAll ? Math.max(MIN_READABLE, Math.min(zoom, clear.width / b.width, clear.height / b.height)) : focusZoom(active!, clear);
       // a zoom change scales the board about the pane's corner; then it pans
       const ox = x * (z / zoom);
       const oy = y * (z / zoom);
