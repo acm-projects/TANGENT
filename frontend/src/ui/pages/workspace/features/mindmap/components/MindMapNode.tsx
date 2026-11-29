@@ -103,7 +103,10 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
   // Each card tilts its own way, fixed by its id (uuid: the last hex digit is effectively random).
   const tilt = parseInt(id.slice(-1), 16) % 2 ? 1 : -1;
   // ...and hangs a little crooked on its pin (±0.4–1.6°), as a hand pins it. Picked up to read (selected), it straightens.
-  const lean = tilt * (0.4 + (parseInt(id.slice(-3, -1), 16) / 255) * 1.2);
+  // An id that doesn't end in hex (the mock's "n-2") would make it NaN, and a NaN rotate kills every transform on the
+  // card, hover lift included, so those take a byte from a hash of the id instead.
+  const byte = parseInt(id.slice(-3, -1), 16);
+  const lean = tilt * (0.4 + ((Number.isNaN(byte) ? [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 256, 7) : byte) / 255) * 1.2);
   const rest = data.state === "selected" ? 0 : lean;
   // A tree mixes both card stocks so the board doesn't read as one sheet: a stable digit of the id picks (a compact card is always manila).
   const stock = data.compact || parseInt(id.slice(-5, -4), 16) % 2 ? "card-alt" : "card";

@@ -45,7 +45,6 @@ const SNAP: Transition = { type: "spring", visualDuration: 0.35, bounce: 0.4 };
 const CHARGE = 1.2;
 const WIND: Transition = { duration: 0.18, ease: "easeIn" };
 const RELEASE: Transition = { duration: 0.35, ease: OUT };
-const STEP: Transition = { type: "spring", visualDuration: 0.55, bounce: 0.3 };
 
 /** A script step: a pause in ms, or values to animate together (each with its own transition; a function is
  * relative to where the value is now). */
@@ -130,19 +129,8 @@ const SCRIPTS: Record<GentAvatarState, Script> = {
     ],
     repeat: true,
   },
-  // a cartwheel step: one lens swells, swings over the top of the other, and back
-  cd: {
-    pose: { cx: 32, cy: 38, phi: PI / 2, d: 18 },
-    steps: [
-      [["ls", CHARGE, WIND]],
-      [["phi", 1.5 * PI, STEP], ["ls", 1, RELEASE]],
-      400,
-      [["ls", CHARGE, WIND]],
-      [["phi", PI / 2, STEP], ["ls", 1, RELEASE]],
-      400,
-    ],
-    repeat: true,
-  },
+  // moving between cards: no move of its own (the cartwheel was dropped), he holds the rest pose
+  cd: { steps: [] },
   // once: a dot pops into the pair and the line overshoots
   arriving: {
     steps: [
