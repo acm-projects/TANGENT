@@ -164,18 +164,22 @@ export function GentDock() {
         onBlur={(e: FocusEvent) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocused(false)}
         onClick={onClick}
       >
-        {/* a grip on the pill's top edge: pull-up affordance for the chat (a click does the same as a drag up) */}
-        {mode === "pill" && (
+        {/* a grip on the top edge: click it, or drag it up to open the chat and down to close it */}
+        {mode !== "circle" && (
           <button
             type="button"
             className="gent-grip"
-            aria-label="Open Gent's conversation"
-            onClick={() => setChatOpen(true)}
+            aria-label={chatOpen ? "Close Gent's conversation" : "Open Gent's conversation"}
+            onClick={() => setChatOpen(!chatOpen)}
             onPointerDown={(e) => {
               const y = e.clientY;
-              const up = (m: globalThis.PointerEvent) => m.clientY < y - 12 && (setChatOpen(true), off());
-              const off = () => (window.removeEventListener("pointermove", up), window.removeEventListener("pointerup", off));
-              window.addEventListener("pointermove", up);
+              const move = (m: globalThis.PointerEvent) => {
+                if (Math.abs(m.clientY - y) < 12) return;
+                setChatOpen(m.clientY < y);
+                off();
+              };
+              const off = () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", off));
+              window.addEventListener("pointermove", move);
               window.addEventListener("pointerup", off);
             }}
           />
@@ -199,7 +203,6 @@ export function GentDock() {
                   disabled={busy}
                 />
                 <Button hierarchy="tertiary" size="s" label="Clear conversation" icon="delete_sweep" showIcon showLabel={false} onClick={() => clearThread().catch((e: Error) => setError(e.message))} disabled={busy || turns.length === 0} />
-                <Button hierarchy="tertiary" size="s" label="Close Gent's conversation" icon="keyboard_arrow_down" showIcon showLabel={false} onClick={() => setChatOpen(false)} />
               </Frame>
             </Frame>
             <Conversation turns={turns} busy={busy} open={chatOpen} />
