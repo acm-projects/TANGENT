@@ -936,7 +936,6 @@
   position: absolute;
   top: -0.625rem;
   left: 50%;
-  translate: -50% 0;
   z-index: 3; /* above the dock's own rows, so nothing of theirs paints over the tab */
   box-shadow: none;
   filter: none;
@@ -944,19 +943,24 @@
   /* taller than what shows: its rounded bottom and its fuzzy lower edge sink into the dock, and the clip cuts the tab
    * off just inside the dock's top edge, so the sides run straight into the dock and the two inks meet with no seam */
   height: 2.2rem;
-  clip-path: inset(-12px -12px 23px -12px);
-  /* only while the mouse is on the dock (focus alone leaves it hidden): it rises out of the edge */
-  opacity: 0;
+  /* hidden: dropped down into the dock, its clip moved down by as much so the cut stays on the dock's edge and the tab
+   * sinks out of sight behind it; it falls under gravity (ease-in) and rises on the spring */
+  clip-path: inset(0 -12px 37px -12px); /* top below bottom: nothing shows, not even the fuzz on its top edge */
+  translate: -50% 14px;
   pointer-events: none;
-  translate: -50% 0.5rem;
-  /* hiding is the rise run backwards: it sinks back on the same spring while it fades, rather than vanishing first */
-  transition: opacity var(--motion-base) var(--ease-out), translate var(--motion-spring) var(--ease-spring);
+  transition:
+    translate var(--motion-base) cubic-bezier(0.5, 0, 0.9, 0.5),
+    clip-path var(--motion-base) cubic-bezier(0.5, 0, 0.9, 0.5);
 }
 
+/* only while the mouse is on the dock (focus alone leaves it hidden) */
 .gent-dock .gent-grip-tab[data-shown] {
-  opacity: 1;
-  pointer-events: auto;
+  clip-path: inset(-12px -12px 23px -12px);
   translate: -50% 0;
+  pointer-events: auto;
+  transition:
+    translate var(--motion-spring) var(--ease-spring),
+    clip-path var(--motion-spring) var(--ease-spring);
 }
 
 .gent-dock .gent-grip-tab[data-inked="false"] {
