@@ -229,12 +229,19 @@ export async function mock(request: Request, path: string[]): Promise<Response> 
             ["result", { turn: 1, id: `${name}-${i}`, name, ok: true, brief, result }, 200],
           ];
         });
+        // a task that mentions "fail" ends in an error instead, so his failure animation can be seen too
+        const task = JSON.stringify((body.messages as unknown[] | undefined)?.at(-1) ?? "").toLowerCase();
+        const ending: [string, unknown, number][] = task.includes("fail")
+          ? [["error", { message: "The mock backend failed on purpose." }, 40]]
+          : [
+              ["reply", { turn: 1, text: reply }, 400],
+              ["done", { cwd: `${b}-root`, notes: body.notes ?? [], stopped: false }, 40],
+            ];
         return sse([
           ["cwd", { address: null, id: `${b}-root`, title: "" }],
           ["note", { turn: 1, text: "Reading the board." }, 800],
           ...trip,
-          ["reply", { turn: 1, text: reply }, 400],
-          ["done", { cwd: `${b}-root`, notes: body.notes ?? [], stopped: false }],
+          ...ending,
         ], 1600);
       }
       if (d === "notes") return json({ notes: body.notes ?? [] });
