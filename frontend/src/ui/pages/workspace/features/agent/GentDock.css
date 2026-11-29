@@ -937,7 +937,9 @@
   top: -0.625rem;
   left: 50%;
   translate: -50% 0;
-  z-index: 0;
+  z-index: 3; /* above the dock's own rows, so nothing of theirs paints over the tab */
+  box-shadow: none;
+  filter: none;
   width: 3.25rem;
   /* taller than what shows: its rounded bottom and its fuzzy lower edge sink into the dock, and the clip cuts the tab
    * off just inside the dock's top edge, so the sides run straight into the dock and the two inks meet with no seam */
@@ -951,6 +953,7 @@
   border-bottom: 0;
   border-radius: 0.6rem 0.6rem 0 0;
   background: var(--texture-grain), var(--color-surface);
+  box-shadow: none;
 }
 
 .gent-dock .gent-grip {
