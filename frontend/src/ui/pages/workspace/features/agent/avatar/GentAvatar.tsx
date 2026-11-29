@@ -80,22 +80,19 @@ type Step = number | Array<[Key, Value, Transition]>;
 type Script = { pose?: Pose; steps: Step[]; repeat?: boolean };
 
 // thinking's round, one second with no rest (it's the one loop that runs without a break): R flies out 0-.25 and
-// back .25-.5, then L out .5-.75 and back .75-1. Each lens swells as the spring stretches, biggest at full stretch,
-// and is back to size as it lands, so the energy reads as stored in the line.
+// back .25-.5, then L out .5-.75 and back .75-1.
 const VOLLEY = 1;
 const beats = (...s: number[]) => s.map((x) => x / VOLLEY);
 
 const SCRIPTS: Record<GentAvatarState, Script> = {
   idle: { steps: [] },
   // the lenses knock each other back and forth on the line, a spring, without stopping: R runs out and back while L
-  // waits, then L does; each swells as it stretches the line out
+  // waits, then L does
   thinking: {
     pose: { cx: 40, d: 16 },
     steps: [[
       ["cx", [40, 50.5, 40, 40], { duration: VOLLEY, times: beats(0, 0.25, 0.5, VOLLEY), ease: [OUT, IN, "linear"], repeat: Infinity }],
       ["d", [16, 26.5, 16, 26.5, 16], { duration: VOLLEY, times: beats(0, 0.25, 0.5, 0.75, VOLLEY), ease: [OUT, IN, OUT, IN], repeat: Infinity }],
-      ["rs", [1, CHARGE, 1, 1], { duration: VOLLEY, times: beats(0, 0.25, 0.5, VOLLEY), ease: [OUT, IN, "linear"], repeat: Infinity }],
-      ["ls", [1, 1, CHARGE, 1], { duration: VOLLEY, times: beats(0, 0.5, 0.75, VOLLEY), ease: ["linear", OUT, IN], repeat: Infinity }],
     ]],
   },
   // a grandfather clock: the right lens is the face, the left the pendulum, one swing a second (sine), the minute
