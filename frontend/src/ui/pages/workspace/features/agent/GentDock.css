@@ -1017,3 +1017,26 @@
 .gent-dock .gent-grip:active {
   cursor: grabbing;
 }
+
+/* with the chat open the tab goes back on the dock's top edge, where the chat opens from: the same tab, mirrored */
+.gent-dock[data-mode="chat"] .gent-grip-tab {
+  top: -0.625rem;
+  bottom: auto;
+  clip-path: inset(0 -12px 37px -12px);
+  translate: -50% 14px;
+}
+
+.gent-dock[data-mode="chat"] .gent-grip-tab[data-shown] {
+  clip-path: inset(-12px -12px 23px -12px);
+  translate: -50% 0;
+}
+
+.gent-dock[data-mode="chat"] .gent-grip-tab[data-inked="false"] {
+  border-top: 1px solid var(--color-border-on-paper);
+  border-bottom: 0;
+  border-radius: 0.6rem 0.6rem 0 0;
+}
+
+.gent-dock[data-mode="chat"] .gent-grip {
+  inset: 0 0 auto;
+}
