@@ -418,6 +418,15 @@
   height: 2rem;
 }
 
+.gent-dock [data-ui="panel"][data-component="button"].gent-send {
+  border: 1px solid color-mix(in srgb, var(--dock-fg) 28%, transparent);
+}
+
+.gent-dock [data-ui="panel"][data-component="button"].gent-send:disabled {
+  background: color-mix(in srgb, var(--dock-fg) 12%, transparent);
+  color: var(--dock-soft);
+}
+
 .gent-dock [data-ui="panel"][data-component="button"].gent-send:not(:disabled, [data-stop]) {
   background: var(--slip-light);
   color: var(--color-text-on-paper);
@@ -921,36 +930,52 @@
   min-width: 11rem;
 }
 
-/* the grip: a small rounded bar riding the pill's top edge; it lifts on hover and nudges when pressed */
-.gent-dock .gent-grip {
+/* the grip: a tab of the dock's own material (his ink, or paper out in the tree) sunk a little into its top edge, so
+ * dock and tab read as one shape */
+.gent-dock .gent-grip-tab {
   position: absolute;
-  top: -0.6rem;
+  top: calc(-1.25rem + 3px);
   left: 50%;
   translate: -50% 0;
-  z-index: 2;
-  width: 2.75rem;
-  height: 1.1rem;
-  padding: 0;
+  z-index: 0;
+  width: 3rem;
+  height: 1.25rem;
+  pointer-events: auto;
+}
+
+.gent-dock .gent-grip-tab[data-inked="false"] {
+  border: 1px solid var(--color-border-on-paper);
+  border-bottom: 0;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: var(--texture-grain), var(--color-surface);
+}
+
+.gent-dock .gent-grip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 0 3px;
   border: 0;
   background: none;
+  color: var(--dock-soft);
   cursor: grab;
   touch-action: none;
+  transition: color var(--motion-fast) var(--ease-out);
 }
 
-.gent-dock .gent-grip::before {
-  content: "";
-  position: absolute;
-  inset: 0.35rem 0.2rem auto;
-  height: 0.28rem;
-  border-radius: var(--radius-full);
-  background: var(--dock-soft);
-  opacity: 0.7;
-  transition: translate var(--motion-spring) var(--ease-spring), opacity var(--motion-fast) var(--ease-out);
+.gent-dock .gent-grip [data-ui="icon"] {
+  color: inherit;
+  transition: translate var(--motion-spring) var(--ease-spring);
 }
 
-.gent-dock .gent-grip:is(:hover, :focus-visible)::before {
+.gent-dock .gent-grip:is(:hover, :focus-visible) {
+  color: var(--dock-fg);
+}
+
+.gent-dock .gent-grip:is(:hover, :focus-visible) [data-ui="icon"] {
   translate: 0 -2px;
-  opacity: 1;
 }
 
 .gent-dock .gent-grip:active {
