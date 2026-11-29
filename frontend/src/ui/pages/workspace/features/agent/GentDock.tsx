@@ -302,6 +302,7 @@ function NowLine({ status }: { status: string }) {
  * (--magnet-x/-y, read by GentDock.css), so React doesn't re-render per pointer move. Mice only; none with reduced motion. */
 const MAGNET_RANGE = 110;
 const MAGNET_PULL = 14;
+const MAGNET_STRETCH = 0.06; // at most 6% longer along the pull
 
 /** Returns whether the pointer is within the magnet's range (his lenses draw together to look at it). */
 function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
@@ -325,6 +326,9 @@ function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
       el.style.setProperty("--magnet-x", `${(dx * k * MAGNET_PULL).toFixed(1)}px`);
       el.style.setProperty("--magnet-y", `${(dy * k * MAGNET_PULL).toFixed(1)}px`);
       el.style.setProperty("--magnet-tilt", `${(dx * k * 12).toFixed(1)}deg`);
+      // a slight stretch along the pull, as if the dock were drawn out toward the pointer
+      el.style.setProperty("--magnet-sx", (1 + Math.abs(dx) * k * MAGNET_STRETCH).toFixed(3));
+      el.style.setProperty("--magnet-sy", (1 + Math.abs(dy) * k * MAGNET_STRETCH).toFixed(3));
       el.toggleAttribute("data-magnet", k > 0);
       look(k > 0);
     };
@@ -338,6 +342,8 @@ function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
       el.style.removeProperty("--magnet-x");
       el.style.removeProperty("--magnet-y");
       el.style.removeProperty("--magnet-tilt");
+      el.style.removeProperty("--magnet-sx");
+      el.style.removeProperty("--magnet-sy");
       el.removeAttribute("data-magnet");
       look(false);
     };

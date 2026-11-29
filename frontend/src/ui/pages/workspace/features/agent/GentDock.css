@@ -210,8 +210,12 @@
     scale var(--motion-spring) var(--ease-spring);
 }
 
+.gent-dock[data-magnet] {
+  scale: var(--magnet-sx, 1) var(--magnet-sy, 1); /* stretched a touch along the pull */
+}
+
 .gent-dock[data-magnet]:not([data-mode="chat"]) {
-  scale: 1.05;
+  scale: calc(1.05 * var(--magnet-sx, 1)) calc(1.05 * var(--magnet-sy, 1));
   transition-duration: var(--motion-base), var(--motion-base), var(--motion-base), var(--motion-base), 120ms,
     var(--motion-spring);
 }
@@ -959,10 +963,11 @@
    * one shape */
   height: 44px;
   /* where it overlaps the dock, the tab fades out downward and at its sides: its own pale rim would otherwise show as
-   * lines on the dock's ink. Above the dock's edge (12px) it is whole. */
+   * lines on the dock's ink. It is whole down to 5px past the dock's edge (12px): that edge is wavy, and a cut right on it
+   * left notches of board showing at the tab's corners. */
   mask-image:
-    linear-gradient(to bottom, #000 12px, transparent 12px),
-    linear-gradient(to bottom, #000 12px, transparent 32px),
+    linear-gradient(to bottom, #000 17px, transparent 17px),
+    linear-gradient(to bottom, #000 17px, transparent 37px),
     linear-gradient(to right, transparent 2px, #000 14px, #000 calc(100% - 14px), transparent calc(100% - 2px));
   mask-composite: add, intersect;
   /* hidden: dropped down into the dock, its clip moved down by as much so the cut stays on the dock's edge and the tab
