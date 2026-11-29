@@ -157,16 +157,16 @@
   transition: scale var(--motion-fast) var(--ease-out);
 }
 
-/* the avatar's colours (GentAvatar.tsx): his ink on paper by default, set here so the SVG needs no var() fallback */
+/* the avatar (GentAvatar.tsx, a Rive canvas): its ink is this box's colour, his ink on paper by default */
 .gent-avatar {
   --avatar-ink: var(--gent-ink);
-  --avatar-paper: var(--on-gent-ink);
+  display: block;
+  color: var(--avatar-ink);
 }
 
-/* the avatar's pale ink on the dark panel: drawn as the paper colour */
+/* the avatar's pale ink on the dark panel */
 .gent-socket .gent-avatar {
   --avatar-ink: var(--color-text-on-gent);
-  --avatar-paper: var(--color-gent-fill);
 }
 
 /* ── one container, three sizes: the width springs, the chat's top rolls up, nothing remounts ── */

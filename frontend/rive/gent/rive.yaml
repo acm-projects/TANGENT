@@ -1,0 +1,10 @@
+name: gent
+main: Gent
+artboard:
+  width: 64
+  height: 64
+output:
+  dir: ../../public/rive
+push:
+  projectId: 2076592
+  fileId: 2759766

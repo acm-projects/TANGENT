@@ -117,7 +117,7 @@ function Outline({ host, layer, seed, phase, since, state }: OutlineProps) {
         )}
         <canvas ref={canvasRef} className="gent-outline" />
         <span ref={perchRef} className="gent-perch" data-phase={phase}>
-          <GentAvatar state={state} size={24} />
+          <GentAvatar state={state} />
         </span>
       </span>
       {createPortal(<span ref={arrowRef} className="gent-offscreen" hidden aria-hidden />, layer)}

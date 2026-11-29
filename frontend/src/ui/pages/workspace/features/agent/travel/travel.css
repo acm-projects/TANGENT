@@ -38,7 +38,7 @@
   z-index: -1;
 }
 
-/* perched on the top centre, where the dot landed */
+/* perched on the top centre, where the dot landed: as big as the dock's circle, so he reads at a glance */
 .gent-perch {
   position: absolute;
   z-index: 2;
@@ -54,6 +54,10 @@
   translate: -50% -35%;
 }
 
+.gent-perch[data-low] .gent-avatar {
+  transform-origin: 50% 35%;
+}
+
 .gent-perch[data-phase="here"] {
   scale: 1;
   transition: scale var(--motion-spring) var(--ease-spring);
@@ -61,8 +65,11 @@
 
 .gent-perch .gent-avatar {
   display: block;
-  width: calc(24px * var(--unzoom));
-  height: calc(24px * var(--unzoom));
+  /* a fixed box, unzoomed by scale: the Rive canvas sizes itself once, from the box, before --unzoom lands */
+  width: 2.5rem;
+  height: 2.5rem;
+  scale: var(--unzoom);
+  transform-origin: 50% 78%;
   filter: var(--shadow-floating-drop);
 }
 

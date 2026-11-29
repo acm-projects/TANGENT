@@ -1,30 +1,66 @@
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
+import { useReducedMotion } from "motion/react";
+import {
+  useRive,
+  useViewModel,
+  useViewModelInstance,
+  useViewModelInstanceColor,
+  useViewModelInstanceEnum,
+} from "@rive-app/react-canvas";
 import type { GentAvatarState } from "./avatarState";
 
-/* Gent himself: a drop of ink in a detective's hat. A still drawing for now, with `state` on it (data-state) for
- * the animated version to act out; when the animation library comes in, it replaces this SVG and reads the same
- * `state` (avatarState.ts lists them). */
+/* Gent himself: two lenses joined by a line, two nodes connecting. Drawn and animated in Rive
+ * (frontend/rive/gent, built to public/rive/gent.riv); its state machine reads `state` (avatarState.ts's words,
+ * the enum keys) and draws in `ink`, which comes from the CSS colour here so the dock and the perch can differ. */
 
 type GentAvatarProps = { state: GentAvatarState; size?: number; className?: string };
 
-export function GentAvatar({ state, size = 28, className }: GentAvatarProps) {
+const RIVE = { src: "/rive/gent.riv", stateMachines: "Gent", autoplay: true, autoBind: false };
+
+export function GentAvatar({ state, size, className }: GentAvatarProps) {
+  const still = useReducedMotion();
+  const box = useRef<HTMLSpanElement>(null);
+  const { rive, canvas, RiveComponent } = useRive(RIVE);
+  const vm = useViewModelInstance(useViewModel(rive, { name: "Gent" }), { useDefault: true, rive });
+  const { setValue: setState } = useViewModelInstanceEnum("state", vm);
+  const { setValue: setInk } = useViewModelInstanceColor("ink", vm);
+
+  // Rive sizes its drawing surface from the canvas's on-screen rect, which is 0 while the perch pops in from
+  // scale 0, and it doesn't look again as the scale grows. So size it from the unscaled box each time he shows.
+  useLayoutEffect(() => {
+    if (!rive || !canvas) return;
+    const fit = () => {
+      if (!canvas.offsetWidth) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = canvas.offsetWidth * dpr;
+      canvas.height = canvas.offsetHeight * dpr;
+      rive.resizeToCanvas();
+    };
+    // after Rive's own observer, which can write 0 in the same frame
+    const seen = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setTimeout(fit));
+    seen.observe(canvas);
+    return () => seen.disconnect();
+  }, [rive, canvas]);
+
+  useLayoutEffect(() => {
+    if (!vm) return;
+    setState(still ? "idle" : state);
+    // the ink is the box's CSS colour (--avatar-ink), read again on each change in case the theme moved
+    const rgb = box.current ? getComputedStyle(box.current).color.match(/\d+(\.\d+)?/g)?.map(Number) : undefined;
+    if (rgb) setInk(((255 << 24) | (rgb[0]! << 16) | (rgb[1]! << 8) | rgb[2]!) >>> 0);
+  }, [vm, state, still, setState, setInk]);
+
   return (
-    <svg
-      viewBox="0 0 32 32"
-      width={size}
-      height={size}
+    <span
+      ref={box}
       className={["gent-avatar", className].filter(Boolean).join(" ")}
       data-state={state}
+      style={size ? { width: size, height: size } : undefined} // unsized, the CSS sizes it (the perch)
       aria-hidden
     >
-      {/* the drop */}
-      <path d="M16 9.5c5.6 0 9.5 4 9.5 9.2 0 5.3-4.3 9.3-9.5 9.3s-9.5-4-9.5-9.3c0-5.2 3.9-9.2 9.5-9.2Z" fill="var(--avatar-ink)" />
-      {/* the hat: crown, band, brim */}
-      <path d="M9.6 12.6 11 5.9c.3-1.3 1.3-1.9 2.4-1.5l2.6.9 2.6-.9c1.1-.4 2.1.2 2.4 1.5l1.4 6.7Z" fill="var(--avatar-ink)" />
-      <path d="M10.3 10.2h11.4l.4 1.9H9.9Z" fill="var(--avatar-paper)" opacity=".9" />
-      <ellipse cx="16" cy="12.9" rx="11.6" ry="2.1" fill="var(--avatar-ink)" />
-      {/* eyes under the brim */}
-      <circle cx="12.9" cy="18.6" r="1.35" fill="var(--avatar-paper)" />
-      <circle cx="19.1" cy="18.6" r="1.35" fill="var(--avatar-paper)" />
-    </svg>
+      <RiveComponent />
+    </span>
   );
 }
