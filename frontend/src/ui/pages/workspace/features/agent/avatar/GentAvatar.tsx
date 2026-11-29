@@ -29,8 +29,7 @@ type GentAvatarProps = {
   className?: string;
 };
 
-const KEYS = ["cx", "cy", "phi", "d", "rs", "ls", "lo", "spin", "hands", "minute"] as const;
-type Key = (typeof KEYS)[number];
+type Key = "cx" | "cy" | "phi" | "d" | "rs" | "ls" | "lo" | "spin" | "hands" | "minute";
 type Rig = Record<Key, MotionValue<number>>;
 type Pose = Partial<Record<Key, number>>;
 
@@ -53,8 +52,6 @@ const IN = [0.32, 0, 0.67, 0] as const;
 const SWAY = [0.37, 0, 0.63, 1] as const; // a pendulum's sine
 const SETTLE = [0.25, 0.1, 0.25, 1] as const;
 const BOUNCY: Transition = { type: "spring", visualDuration: 0.5, bounce: 0.45 };
-const SNAP: Transition = { type: "spring", visualDuration: 0.35, bounce: 0.4 };
-const SHOOT: Transition = { type: "spring", visualDuration: 0.4, bounce: 0.35 };
 // anticipation: before a lens launches it swells, gathering energy, and lets it go as it flies
 const CHARGE = 1.2;
 const WIND: Transition = { duration: 0.18, ease: "easeIn" };
@@ -121,19 +118,6 @@ const SCRIPTS: Record<GentAvatarState, Script> = {
     ],
     repeat: true,
   },
-  // rm in reverse: the right lens swells, the line shoots out of it, and the lens grows on its end a beat behind
-  branch: {
-    pose: REST,
-    steps: [
-      [["ls", 0, { duration: 0 }], ["d", 8, { duration: 0 }], ["lo", 1, { duration: 0 }]],
-      [["rs", CHARGE, WIND]],
-      [["d", 24, SHOOT], ["ls", 1, { ...BOUNCY, delay: 0.07 }], ["rs", 1, RELEASE]],
-      900,
-      [["lo", 0, { duration: 0.18 }]],
-      200,
-    ],
-    repeat: true,
-  },
   // they roll together, speeding up, fuse and swell for a beat, and spring apart with it
   merge: {
     pose: REST,
@@ -142,19 +126,6 @@ const SCRIPTS: Record<GentAvatarState, Script> = {
       [["rs", 1.25, { duration: 0.3, ease: "easeIn" }], ["ls", 1.25, { duration: 0.3, ease: "easeIn" }]],
       120,
       [["d", 24, BOUNCY], ["cx", 44, BOUNCY], ["rs", 1, RELEASE], ["ls", 1, RELEASE]],
-      800,
-    ],
-    repeat: true,
-  },
-  // one lens shrinks to nothing (quick, as exits are) and the line snaps back after it; it fades back in
-  // (growing would be branch)
-  rm: {
-    pose: REST,
-    steps: [
-      [["ls", 0, { duration: 0.22, ease: "easeIn" }], ["d", 8, { ...SNAP, delay: 0.08 }]],
-      550,
-      [["lo", 0, { duration: 0 }], ["ls", 1, { duration: 0 }], ["d", 24, { duration: 0 }]],
-      [["lo", 1, { duration: 0.45, ease: SETTLE }]],
       800,
     ],
     repeat: true,

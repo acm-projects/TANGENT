@@ -5,16 +5,14 @@ import type { Phase } from "../travel/traveller";
 
 export type GentAvatarState =
   | "idle" // nothing to do
-  | "arriving" // landing on a card (plays once)
-  | "leaving" // taking off (plays once)
+  | "arriving" // landing on a card (no animation: he holds his rest pose)
+  | "leaving" // taking off (likewise)
   | "thinking" // think(), a reasoning turn, and for now reading, writing and his notes
   | "searching" // search, search_sources
   | "asking" // ask, bulk_ask: a node is researching for him
   | "waiting" // wait(), ask_user: answers still coming
-  | "branch"
   | "merge"
-  | "rm"
-  | "cd"
+  | "cd" // likewise
   | "success" // the run ended well (plays once)
   | "failure"; // the run ended in an error (plays once)
 
@@ -30,9 +28,9 @@ const BY_TOOL: Record<string, GentAvatarState> = {
   bulk_ask: "asking",
   wait: "waiting",
   ask_user: "waiting",
-  branch: "branch",
+  branch: "idle", // branching and deleting happen at once: no animation of their own
   merge: "merge",
-  rm: "rm",
+  rm: "idle",
   cd: "cd",
 };
 

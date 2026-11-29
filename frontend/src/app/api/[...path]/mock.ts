@@ -210,9 +210,7 @@ export async function mock(request: Request, path: string[]): Promise<Response> 
           ["search", { query: "drought" }, "Searched the case", {}],
           ["ask", { question: "What does this card show?" }, "Asked the card", {}],
           ["wait", { for: "answer" }, "The answer came in", {}],
-          ["branch", { title: "A new lead" }, "Opened a lead", {}],
           ["merge", {}, "Merged two cards", {}],
-          ["rm", {}, "Deleted a card", {}],
         ];
         const trip: [string, unknown, number][] = MOVES.flatMap(([name, args, brief, result], i) => {
           const card = cards[Math.floor(Math.random() * cards.length)];
