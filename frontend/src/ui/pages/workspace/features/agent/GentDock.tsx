@@ -66,7 +66,8 @@ export function GentDock() {
   const controls = hovered || focused;
   useSpringWidth(panelRef, `${mode}:${status}:${controls}:${showing}`);
   // the closed dock leans toward a pointer that comes near it (not the open chat: you're reading that)
-  useMagnet(panelRef, mode !== "chat");
+  // only an idle Gent is drawn to the pointer: while he works, the dock holds still
+  useMagnet(panelRef, mode !== "chat" && !busy && !asking && state === "idle");
 
   // the project's thread with Gent, from the server (and him, live, if he's mid-task)
   const projectId = project?.id;

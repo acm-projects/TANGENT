@@ -41,6 +41,11 @@ const IN = [0.32, 0, 0.67, 0] as const;
 const SWAY = [0.37, 0, 0.63, 1] as const;
 const BOUNCY: Transition = { type: "spring", visualDuration: 0.5, bounce: 0.45 };
 const SNAP: Transition = { type: "spring", visualDuration: 0.35, bounce: 0.4 };
+// anticipation: before a lens launches it swells, gathering energy, and lets it go as it flies
+const CHARGE = 1.2;
+const WIND: Transition = { duration: 0.18, ease: "easeIn" };
+const RELEASE: Transition = { duration: 0.35, ease: OUT };
+const STEP: Transition = { type: "spring", visualDuration: 0.55, bounce: 0.3 };
 
 /** A script step: a pause in ms, or values to animate together (each with its own transition; a function is
  * relative to where the value is now). */
@@ -50,13 +55,16 @@ type Script = { pose?: Pose; steps: Step[]; repeat?: boolean };
 
 const SCRIPTS: Record<GentAvatarState, Script> = {
   idle: { steps: [] },
-  // the lenses knock each other back and forth on the line, a spring: R runs out and back while L waits, then L
-  // does; the distance between them goes out and back twice a second
+  // the lenses knock each other back and forth on the line, a spring: at each touch the lens about to go swells
+  // with the energy it's taking in, then R runs out and back while L waits, then L does. 1.3 s round:
+  // R charges 0-.15 s, flies .15-.4, returns .4-.65; L charges .65-.8, flies .8-1.05, returns 1.05-1.3
   thinking: {
     pose: { cx: 40, d: 16 },
     steps: [[
-      ["cx", [40, 50.5, 40, 40], { duration: 1, times: [0, 0.25, 0.5, 1], ease: [OUT, IN, "linear"], repeat: Infinity }],
-      ["d", [16, 26.5, 16, 26.5, 16], { duration: 1, times: [0, 0.25, 0.5, 0.75, 1], ease: [OUT, IN, OUT, IN], repeat: Infinity }],
+      ["cx", [40, 40, 50.5, 40, 40], { duration: 1.3, times: [0, 0.115, 0.308, 0.5, 1], ease: ["linear", OUT, IN, "linear"], repeat: Infinity }],
+      ["d", [16, 16, 26.5, 16, 16, 26.5, 16], { duration: 1.3, times: [0, 0.115, 0.308, 0.5, 0.615, 0.808, 1], ease: ["linear", OUT, IN, "linear", OUT, IN], repeat: Infinity }],
+      ["rs", [1, CHARGE, 1, 1], { duration: 1.3, times: [0, 0.115, 0.308, 1], ease: ["easeIn", OUT, "linear"], repeat: Infinity }],
+      ["ls", [1, 1, CHARGE, 1, 1], { duration: 1.3, times: [0, 0.5, 0.615, 0.808, 1], ease: ["linear", "easeIn", OUT, "linear"], repeat: Infinity }],
     ]],
   },
   // a grandfather clock: the right lens is the face, the left the pendulum, one swing a second, the minute hand
@@ -79,22 +87,33 @@ const SCRIPTS: Record<GentAvatarState, Script> = {
   // an hourglass: the lenses stack and the pair turns over, half a turn at a time, overshooting
   asking: {
     pose: { cx: 32, cy: 24, phi: 0, d: 16 },
-    steps: [[["spin", (now) => now + PI, BOUNCY]], 650],
+    steps: [
+      [["rs", CHARGE, WIND], ["ls", CHARGE, WIND]],
+      [["spin", (now) => now + PI, BOUNCY], ["rs", 1, RELEASE], ["ls", 1, RELEASE]],
+      550,
+    ],
     repeat: true,
   },
-  // rm in reverse: the line shoots out and the lens grows from a dot on the end of it
+  // rm in reverse: the right lens swells, then the line shoots out of it and the lens grows from a dot on the end
   branch: {
     pose: REST,
-    steps: [[["ls", 0, { duration: 0 }], ["d", 8, { duration: 0 }], ["lo", 1, { duration: 0 }]], [["d", 24, BOUNCY], ["ls", 1, BOUNCY]], 700, [["lo", 0, { duration: 0.2 }]], 150],
+    steps: [
+      [["ls", 0, { duration: 0 }], ["d", 8, { duration: 0 }], ["lo", 1, { duration: 0 }]],
+      [["rs", CHARGE, WIND]],
+      [["d", 24, BOUNCY], ["ls", 1, BOUNCY], ["rs", 1, RELEASE]],
+      700,
+      [["lo", 0, { duration: 0.2 }]],
+      150,
+    ],
     repeat: true,
   },
-  // they roll together, fuse for a beat, and spring apart
+  // they roll together, fuse and swell for a beat, and spring apart with it
   merge: {
     pose: REST,
     steps: [
       [["d", 0, { duration: 0.45, ease: IN }], ["cx", 32, { duration: 0.45, ease: IN }]],
-      [["rs", [1, 1.2, 1], { duration: 0.4 }]],
-      [["d", 24, BOUNCY], ["cx", 44, BOUNCY]],
+      [["rs", 1.25, { duration: 0.3, ease: "easeIn" }], ["ls", 1.25, { duration: 0.3, ease: "easeIn" }]],
+      [["d", 24, BOUNCY], ["cx", 44, BOUNCY], ["rs", 1, RELEASE], ["ls", 1, RELEASE]],
       600,
     ],
     repeat: true,
@@ -111,10 +130,17 @@ const SCRIPTS: Record<GentAvatarState, Script> = {
     ],
     repeat: true,
   },
-  // a cartwheel step: one lens swings over the top of the other, and back
+  // a cartwheel step: one lens swells, swings over the top of the other, and back
   cd: {
     pose: { cx: 32, cy: 38, phi: PI / 2, d: 18 },
-    steps: [[["phi", 1.5 * PI, { type: "spring", visualDuration: 0.55, bounce: 0.3 }]], 450, [["phi", PI / 2, { type: "spring", visualDuration: 0.55, bounce: 0.3 }]], 450],
+    steps: [
+      [["ls", CHARGE, WIND]],
+      [["phi", 1.5 * PI, STEP], ["ls", 1, RELEASE]],
+      400,
+      [["ls", CHARGE, WIND]],
+      [["phi", PI / 2, STEP], ["ls", 1, RELEASE]],
+      400,
+    ],
     repeat: true,
   },
   // once: a dot pops into the pair and the line overshoots
