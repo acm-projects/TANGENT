@@ -23,6 +23,8 @@ from uuid import UUID
 import pytest
 from dotenv import load_dotenv
 
+# always the free model variants, whatever the .env says (set before the .env loads: load_dotenv doesn't override)
+os.environ["OPENROUTER_FREE_MODELS"] = "true"
 load_dotenv()
 if not (os.getenv("DATABASE_URL") and os.getenv("JWT_SECRET_KEY") and os.getenv("OPENROUTER_API_KEY")):
     pytest.skip("needs DATABASE_URL, JWT_SECRET_KEY and OPENROUTER_API_KEY", allow_module_level=True)
