@@ -545,7 +545,9 @@
 
 /* working: what he's doing now, in his own type at full strength */
 .gent-now {
-  flex: 1 1 auto;
+  /* its text's own width (up to the max): allowed to shrink, rounding left it a pixel short and the ellipsis ate
+     the end of short lines ("Couldn't fini…") */
+  flex: 0 0 auto;
   min-width: 0;
   max-width: 24rem;
   display: grid;
