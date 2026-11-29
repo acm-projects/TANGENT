@@ -117,13 +117,14 @@ const nextFork = (parent: string) =>
   Math.max(-1, ...[...nodes.values()].filter((n) => n.parent_id === parent).map((n) => n.fork_index)) + 1;
 
 /** An SSE reply that plays `frames` with a small delay between each, like a model streaming. */
-function sse(frames: [string, unknown][], delayMs = 40): Response {
+/** An event stream: each frame, then a pause (the frame's own third element, or `delayMs`) before the next. */
+function sse(frames: ([string, unknown] | [string, unknown, number])[], delayMs = 40): Response {
   const enc = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
-      for (const [event, data] of frames) {
+      for (const [event, data, pause] of frames) {
         controller.enqueue(enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
-        await new Promise((r) => setTimeout(r, delayMs));
+        await new Promise((r) => setTimeout(r, pause ?? delayMs));
       }
       controller.close();
     },
@@ -200,22 +201,39 @@ export async function mock(request: Request, path: string[]): Promise<Response> 
       if (!d && method === "GET") return sse([["thread", { events: [], notes: [], live: false }]], 0);
       if (!d && method === "POST") {
         const reply = "I'm the mock backend, so I can't research anything. In the real app I'd open leads on the board here.";
-        // he acts out a short visit, so his travel and his ink on the cards can be seen: out to a card, reads it,
-        // on to another, then home to answer
-        const visit = [...nodes.values()].filter((n) => n.project_id === b && n.parent_id).slice(0, 2);
+        // he acts out every move he has, each at a card picked at random, so every avatar animation can be seen:
+        // out to the card, the move held a while (its tool running), then on to the next; he nods when he's done
+        const cards = [...nodes.values()].filter((n) => n.project_id === b && n.parent_id);
         const ref = (n: MockNode) => ({ address: null, id: n.id, title: n.title ?? "" });
-        const trip: [string, unknown][] = visit.flatMap((n, i) => [
-          ["tool", { turn: 1, id: `cd-${i}`, name: "cd", args: { to: n.title } }],
-          ["cwd", ref(n)],
-          ["result", { turn: 1, id: `cd-${i}`, name: "cd", ok: true, brief: `Moved to ${n.title}`, result: {} }],
-          ["tool", { turn: 1, id: `read-${i}`, name: "read", args: {} }],
-          ["result", { turn: 1, id: `read-${i}`, name: "read", ok: true, brief: "Read the card", result: {} }],
-        ] as [string, unknown][]);
+        const MOVES: [string, Record<string, unknown>, string, Record<string, unknown>][] = [
+          ["think", {}, "Thought it over", { depth: "quick" }],
+          ["search", { query: "drought" }, "Searched the case", {}],
+          ["ask", { question: "What does this card show?" }, "Asked the card", {}],
+          ["wait", { for: "answer" }, "The answer came in", {}],
+          ["branch", { title: "A new lead" }, "Opened a lead", {}],
+          ["merge", {}, "Merged two cards", {}],
+          ["rm", {}, "Deleted a card", {}],
+        ];
+        const trip: [string, unknown, number][] = MOVES.flatMap(([name, args, brief, result], i) => {
+          const card = cards[Math.floor(Math.random() * cards.length)];
+          const hop: [string, unknown, number][] = card
+            ? [
+                ["tool", { turn: 1, id: `cd-${i}`, name: "cd", args: { to: card.title } }, 600],
+                ["cwd", ref(card), 600],
+                ["result", { turn: 1, id: `cd-${i}`, name: "cd", ok: true, brief: `Moved to ${card.title}`, result: {} }, 200],
+              ]
+            : [];
+          return [
+            ...hop,
+            ["tool", { turn: 1, id: `${name}-${i}`, name, args }, 2600],
+            ["result", { turn: 1, id: `${name}-${i}`, name, ok: true, brief, result }, 200],
+          ];
+        });
         return sse([
           ["cwd", { address: null, id: `${b}-root`, title: "" }],
-          ["note", { turn: 1, text: "Reading the board." }],
+          ["note", { turn: 1, text: "Reading the board." }, 800],
           ...trip,
-          ["reply", { turn: 1, text: reply }],
+          ["reply", { turn: 1, text: reply }, 400],
           ["done", { cwd: `${b}-root`, notes: body.notes ?? [], stopped: false }],
         ], 1600);
       }
