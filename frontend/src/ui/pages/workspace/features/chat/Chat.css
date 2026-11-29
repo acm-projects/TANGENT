@@ -17,7 +17,7 @@
   max-width: calc(100% - var(--toolbar-room));
   margin: var(--space-2);
   /* one gutter on both sides: the heading, the thread and the composer line up under each other */
-  padding: var(--space-2) var(--space-6);
+  padding: var(--space-2) var(--space-4);
   /* width springs between docked and full screen; the margin is the sheet leaving and coming back (below) */
   transition:
     translate var(--motion-slow) var(--ease-out),
@@ -225,6 +225,8 @@
   overscroll-behavior: contain;
   /* the scrollbar's room on both sides, so the thread stays centred under the heading */
   scrollbar-gutter: stable both-edges;
+  /* ...pulled out by about a thin scrollbar's width, so the thread's text lines up with the heading's */
+  margin-inline: calc(-1 * var(--space-2));
   /* text fades as it scrolls under the heading or down to the field, not cut off */
   mask-image: linear-gradient(transparent, #000 var(--space-6), #000 calc(100% - var(--space-4)), transparent);
 }
