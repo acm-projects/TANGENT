@@ -914,3 +914,14 @@
 .verdict-open {
   align-self: start;
 }
+
+/* the way into a debate's courtroom, in a card's chat: black ink so it stands out from the thread's controls */
+.enter-court-button {
+  background: var(--color-text-on-paper);
+  border-color: var(--color-text-on-paper);
+  color: var(--color-card);
+}
+
+.enter-court-button:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--color-text-on-paper) 85%, var(--color-card));
+}

@@ -16,6 +16,7 @@ export function EnterCourtButton({ nodeId, className }: { nodeId: string; classN
     <Frame direction="row" gap="2" align="center" className={className}>
       <Button
         size="s"
+        className="enter-court-button"
         icon="balance"
         showIcon
         label={entering ? "Entering…" : inCourt ? "Return to court" : "Enter the courtroom"}
