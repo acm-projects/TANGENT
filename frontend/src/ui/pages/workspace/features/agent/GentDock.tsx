@@ -164,6 +164,22 @@ export function GentDock() {
         onBlur={(e: FocusEvent) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocused(false)}
         onClick={onClick}
       >
+        {/* a grip on the pill's top edge: pull-up affordance for the chat (a click does the same as a drag up) */}
+        {mode === "pill" && (
+          <button
+            type="button"
+            className="gent-grip"
+            aria-label="Open Gent's conversation"
+            onClick={() => setChatOpen(true)}
+            onPointerDown={(e) => {
+              const y = e.clientY;
+              const up = (m: globalThis.PointerEvent) => m.clientY < y - 12 && (setChatOpen(true), off());
+              const off = () => (window.removeEventListener("pointermove", up), window.removeEventListener("pointerup", off));
+              window.addEventListener("pointermove", up);
+              window.addEventListener("pointerup", off);
+            }}
+          />
+        )}
         {/* the chat's top: unrolls upward above the pill row (Q3); hidden and out of the tab order otherwise */}
         <div className="gent-dock-top" inert={!chatOpen}>
           <div className="gent-dock-top-inner">

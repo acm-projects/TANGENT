@@ -412,10 +412,21 @@
   margin-left: auto;
 }
 
-/* the composer's send button (Chat.css), on white */
-.gent-dock [data-ui="panel"][data-component="button"].gent-send:not(:disabled) {
+/* the composer's send button (Chat.css), small enough not to grow the bar, white not red when there's something to send */
+.gent-dock [data-ui="panel"][data-component="button"].gent-send {
+  width: 2rem;
+  height: 2rem;
+}
+
+.gent-dock [data-ui="panel"][data-component="button"].gent-send:not(:disabled, [data-stop]) {
   background: var(--slip-light);
-  color: var(--color-text);
+  color: var(--color-text-on-paper);
+  box-shadow: var(--shadow-floating);
+  animation: none;
+}
+
+.gent-dock [data-ui="panel"][data-component="button"].gent-send:hover:not(:disabled, :active) {
+  background: var(--slip-light);
 }
 
 .gent-dock[data-mode="chat"][data-inked="true"] {
@@ -908,4 +919,40 @@
 /* the field sizes to what's typed: wide enough for the whole placeholder while it's empty */
 .gent-dock[data-mode="pill"] .gent-field:not([data-tucked]) {
   min-width: 11rem;
+}
+
+/* the grip: a small rounded bar riding the pill's top edge; it lifts on hover and nudges when pressed */
+.gent-dock .gent-grip {
+  position: absolute;
+  top: -0.6rem;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 2;
+  width: 2.75rem;
+  height: 1.1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.gent-dock .gent-grip::before {
+  content: "";
+  position: absolute;
+  inset: 0.35rem 0.2rem auto;
+  height: 0.28rem;
+  border-radius: var(--radius-full);
+  background: var(--dock-soft);
+  opacity: 0.7;
+  transition: translate var(--motion-spring) var(--ease-spring), opacity var(--motion-fast) var(--ease-out);
+}
+
+.gent-dock .gent-grip:is(:hover, :focus-visible)::before {
+  translate: 0 -2px;
+  opacity: 1;
+}
+
+.gent-dock .gent-grip:active {
+  cursor: grabbing;
 }
