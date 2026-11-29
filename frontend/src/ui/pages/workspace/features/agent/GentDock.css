@@ -933,3 +933,19 @@
 .gent-field-wrap:has(.gent-field-over) {
   min-width: min(16rem, 100%);
 }
+
+/* in its wrapper the field fills the width from the left, under the status line, as it did in the row */
+.gent-dock .gent-field-wrap {
+  align-items: stretch;
+}
+
+.gent-dock .gent-field-wrap .gent-field {
+  align-self: stretch;
+  max-width: none;
+  text-align: start;
+}
+
+/* wide enough for the whole placeholder ("Ask Gent to look into…"): the field sizes to what's typed */
+.gent-dock[data-mode="pill"] .gent-field-wrap:not([data-tucked]) {
+  min-width: 11rem;
+}
