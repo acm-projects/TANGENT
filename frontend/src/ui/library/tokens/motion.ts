@@ -24,4 +24,7 @@ export const prefersReducedMotion = () => typeof matchMedia !== "undefined" && m
 
 /** How long a camera glide on the map takes (ms): moving the board to keep a card in view. 0 with reduced motion,
  * so the board just cuts there. */
-export const glideMs = (scale = 1) => (prefersReducedMotion() ? 0 : 450 * scale);
+export const glideMs = (scale = 1) => (prefersReducedMotion() ? 0 : 700 * scale);
+
+/** The camera glide's easing: ease-out quint, so the board moves off at once and settles into place slowly. */
+export const glideEase = (t: number) => 1 - (1 - t) ** 5;

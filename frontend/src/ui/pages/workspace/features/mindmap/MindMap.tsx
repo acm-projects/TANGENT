@@ -8,7 +8,7 @@ import { apiErrorMessage, OFFLINE } from "@/api";
 import { useShallow } from "zustand/react/shallow";
 import { selectThread, useTreeStore } from "@/store/treeStore";
 import { Button, Frame, Link, Loading, Panel, Text } from "@/ui/library";
-import { glideMs, spring } from "@/ui/library/tokens/motion";
+import { glideEase, glideMs, spring } from "@/ui/library/tokens/motion";
 import { MapProject, Merge, MindMapNode, ReportMapError, StaggerPinIn } from "./components/MindMapNode";
 import { mergeNodes, putCardBack } from "./nodeActions";
 import { fileNumber } from "@/ui/features/case-file/fileNumber";
@@ -80,7 +80,7 @@ function Camera() {
     if (active || !pushed.current) return;
     const { from, to } = pushed.current;
     pushed.current = null;
-    if (same(getViewport(), to)) void setViewport(from, { duration: glideMs() });
+    if (same(getViewport(), to)) void setViewport(from, { duration: glideMs(), ease: glideEase });
   }, [active, getViewport, setViewport]);
 
   // a picked card, or the search's hits: moved into the clear only if they're out of it
@@ -127,7 +127,7 @@ function Camera() {
         const run = pushed.current && same({ x, y, zoom }, pushed.current.to) ? pushed.current.from : { x, y, zoom };
         pushed.current = { from: run, to };
       }
-      void setViewport(to, { duration: glideMs() });
+      void setViewport(to, { duration: glideMs(), ease: glideEase });
     });
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- boundsOf reads React Flow's lookup, which is stable
@@ -144,7 +144,7 @@ function Camera() {
       const z = Math.min(1, Math.max(getViewport().zoom, 0.8));
       const cx = node.internals.positionAbsolute.x; // already the card's centre: nodeOrigin [0.5, 0]
       const cy = node.internals.positionAbsolute.y + (node.measured.height ?? 0) / 2;
-      void setViewport({ x: clear.x + clear.width / 2 - cx * z, y: clear.y + clear.height / 2 - cy * z, zoom: z }, { duration: glideMs(1.3) });
+      void setViewport({ x: clear.x + clear.width / 2 - cx * z, y: clear.y + clear.height / 2 - cy * z, zoom: z }, { duration: glideMs(1.3), ease: glideEase });
     });
     return () => cancelAnimationFrame(raf);
   }, [flyTo, getInternalNode, getViewport, setViewport]);
