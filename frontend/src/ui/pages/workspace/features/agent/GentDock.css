@@ -409,6 +409,13 @@
 .gent-dock-actions {
   flex: none;
   align-self: center;
+  margin-left: auto;
+}
+
+/* the composer's send button (Chat.css), on white */
+.gent-dock [data-ui="panel"][data-component="button"].gent-send:not(:disabled) {
+  background: var(--slip-light);
+  color: var(--color-text);
 }
 
 .gent-dock[data-mode="chat"][data-inked="true"] {
