@@ -475,11 +475,15 @@ export class InkSurface {
     ctx.globalCompositeOperation = "source-atop";
     ctx.globalAlpha = this.mottle;
     if (this.patterns?.tex !== tex) this.patterns = { tex, blotch: ctx.createPattern(tex.blotch, "repeat"), grain: ctx.createPattern(tex.grain, "repeat") };
+    const shared = this.kind === "fill";
+    const at = shared ? this.canvas.getBoundingClientRect() : { x: 0, y: 0 };
     for (const name of ["blotch", "grain"] as const) {
       const pattern = this.patterns[name];
       if (!pattern) continue;
       const [vx, vy] = FLOW[name];
-      pattern.setTransform(new DOMMatrix([1, 0, 0, 1, (this.offset + vx * t) * dpr, (this.offset * 0.7 + vy * t) * dpr]));
+      // a fill's noise is laid out in screen space (the canvas's own position is taken back out), so panels that touch
+      // or overlap, like the dock and its grip tab, carry one continuous texture; an outline keeps its own offset
+      pattern.setTransform(new DOMMatrix([1, 0, 0, 1, (shared ? vx * t - at.x : this.offset + vx * t) * dpr, (shared ? vy * t - at.y : this.offset * 0.7 + vy * t) * dpr]));
       ctx.fillStyle = pattern;
       ctx.fillRect(0, 0, W, H);
     }
