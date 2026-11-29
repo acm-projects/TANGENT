@@ -306,6 +306,63 @@ async def _load_path(
 
 _background_tasks: set = set()
 
+NAMING_MODEL = "nvidia/nemotron-3.5-lightning:free"  # always the free variant: a title isn't worth paying for
+NAMING_PROMPT = ("Name this research card from the first message sent to it. Reply with the title only: 2 to 6 words, "
+                 "title case, no quotes, no trailing punctuation.")
+NAMING_TIMEOUT_S = 15  # Gent waits on it before asking: past this the card takes the fallback
+TITLE_CHARS = 60
+FALLBACK_CHARS = 40  # the message's opening, the title when naming fails
+
+
+def clean_title(raw: str) -> Optional[str]:
+    """The model's reply as a card title: first non-empty line, without quotes, labels or end punctuation."""
+    line = next((s.strip() for s in raw.splitlines() if s.strip()), "")
+    line = re.sub(r"^(title|name)\s*:\s*", "", line, flags=re.I).strip(" \"'`*#").rstrip(".:;!?,").strip()
+    return line[:TITLE_CHARS].strip() or None
+
+
+async def name_node(user_id: UUID, node_id: UUID, user_text: str, emit=None) -> Optional[str]:
+    """Title an untitled card from its first message with a small free model. The card stays untitled ("New branch")
+    until this lands; if the model fails, it takes the message's opening instead. Never overwrites a title someone
+    set meanwhile. Returns the title it set (None if the card already had one); emit("title", {title}) hears it.
+    Never raises."""
+    async def ask() -> str:
+        out = ""
+        async for event in stream_openrouter(
+                [{"role": "system", "content": NAMING_PROMPT}, {"role": "user", "content": user_text[:2000]}],
+                NAMING_MODEL, exact_model=True, reasoning={"effort": "low"}):
+            if "error" in event:
+                raise RuntimeError(event["error"])
+            out += event.get("text", "")
+        return out
+
+    try:
+        async with AsyncSessionLocal() as session:
+            await session.execute(text("SELECT set_config('app.current_user_id', :uid, true)"), {"uid": str(user_id)})
+            if (await session.execute(select(Node.title).where(Node.id == node_id))).scalar_one_or_none() is not None:
+                return None
+        try:
+            title = clean_title(await asyncio.wait_for(ask(), NAMING_TIMEOUT_S))
+        except Exception as exc:
+            log.info("naming node %s failed: %s", node_id, exc)
+            title = None
+        title = title or user_text.strip()[:FALLBACK_CHARS] or None
+        if not title:
+            return None
+        async with AsyncSessionLocal() as session, session.begin():
+            await session.execute(text("SELECT set_config('app.current_user_id', :uid, true)"), {"uid": str(user_id)})
+            set_ = (await session.execute(
+                text("UPDATE nodes SET title = :title WHERE id = :id AND title IS NULL RETURNING id"),
+                {"title": title, "id": node_id})).first()
+        if set_ is None:
+            return None
+        if emit:
+            emit("title", {"title": title})
+        return title
+    except Exception:
+        log.exception("naming node %s failed", node_id)
+        return None
+
 
 async def _prepare_write(user_id: UUID, project_id: UUID, node_id: UUID) -> tuple[UUID, Optional[dict]]:
     """Resolve where this write goes. Owner: the node itself. Sharee: fork the project first (own session,
@@ -353,7 +410,6 @@ async def _persist(
         result = await session.execute(
             text(f"""
                 UPDATE nodes SET
-                  title = COALESCE(title, left(CAST(:user_text AS text), 40)),
                   model = COALESCE(model, :model_id),
                   tokens = tokens + CAST(COALESCE(:response_tokens, 0) AS integer),
                   chats = {base}
@@ -978,6 +1034,11 @@ async def _answer(user_id, project_id, node_id, messages, prompt, model, emit, r
             log.exception("forking project %s for user %s failed", project_id, user_id)
             emit("error", {"message": "The project could not be copied."})
             return
+        # runs beside the reply (Gent names his cards before asking, so his find a title already set)
+        naming = asyncio.create_task(name_node(user_id, write_node_id, prompt, emit)) if not retry else None
+        if naming:
+            _background_tasks.add(naming)
+            naming.add_done_callback(_background_tasks.discard)
 
         reply: list[str] = []
         done: dict = {}
@@ -1213,6 +1274,8 @@ async def _answer(user_id, project_id, node_id, messages, prompt, model, emit, r
             emit(*_error({"message": "The reply could not be saved."}, fork))
             return
         outcome["answer"] = answer
+        if naming:
+            await naming  # the title is saved before `done`, so the client's re-read of the card has it
         emit("done", {**done, "fork": fork} if fork else done)
     except Exception:
         log.exception("chat pipeline for node %s crashed", node_id)

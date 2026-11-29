@@ -631,6 +631,11 @@ async def ask(run: Run, question, card=None) -> dict:
                          "told you (ask_user() them first if you don't know)."}
     if getattr(snap.rows[here], "gent_asks", 0):  # it already holds one of his answers (the user's own don't count)
         return {"error": SAME_CARD.format(at=snap.address[here])}
+    if snap.rows[here].title is None:
+        # named before he asks, so the card never reaches his context (or the map's next read) untitled
+        if await nodes_router.name_node(run.user_id, here, question):
+            run.emit("tree", {})
+            snap, here = await _here(run)
     _start_ask(run, here, snap.address[here], _briefed(run, snap, here, question), _model_for(snap, here))
     run.asked.add(here)
     out = {"cwd": _ref(snap, here), "asking": True,

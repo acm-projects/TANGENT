@@ -108,7 +108,7 @@ def test_tree_fork_and_prompt(monkeypatch):
         assert "event: token" in r.text and "event: done" in r.text
         node = c.get(f"/nodes/{a['id']}", headers=auth).json()
         assert [(m["role"], m["content"], m["seq"]) for m in node["chats"]] == [("user", "ping", 0), ("assistant", "pong", 1)]
-        assert node["title"] == "ping"
+        assert node["title"] == "pong"  # named by the naming model, which the fake provider answers too
         assert node["model"] == nodes_router.DEFAULT_MODEL_ID
         assert node["tokens"] == 0
         tree_node = next(n for n in c.get(f"/trees/{t['tree']['id']}", headers=auth).json()["nodes"] if n["id"] == a["id"])

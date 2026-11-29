@@ -259,7 +259,10 @@ export function useChat() {
           if (e.type === "token") s.appendToken(nodeId, e.text);
           else if (e.type === "tool") s.addStreamTool(nodeId, { name: e.name, brief: e.brief, ok: e.ok });
           else if (e.type === "reasoning") s.appendReasoning(nodeId, e.text);
-          else if (e.type === "question") {
+          else if (e.type === "title") {
+            const node = s.nodesById[nodeId];
+            if (node) s.updateNode({ ...node, title: e.title });
+          } else if (e.type === "question") {
             // the model asked instead of answering: its question card goes on the map now, not at the next reload
             const projectId = s.nodesById[nodeId]?.project_id;
             if (projectId) void refreshTree(projectId).catch(() => {});

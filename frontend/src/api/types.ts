@@ -202,6 +202,8 @@ export type StreamEvent =
   | { type: "reasoning"; text: string }
   /** the model asked the user: a question card was made under this one (the map re-reads the tree) */
   | { type: "question"; id: string }
+  /** the card was named (a small model titles it from its first message, beside the reply) */
+  | { type: "title"; title: string }
   // `stopped`: the user pressed Stop; what arrived so far was saved (nothing, if no token had).
   | { type: "done"; usage?: ModelUsage; model?: string; fork?: ForkInfo; stopped?: boolean; content?: string; citations?: Citation[] }
   // `fork`: the copy was made before the model failed. `forkedProjectId`: a copy already existed (race with the 409 pre-check).

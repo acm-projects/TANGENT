@@ -83,6 +83,7 @@ async def stream_openrouter(
     tools: list[dict] | None = None,
     tool_choice: str | None = None,
     reasoning: dict | None = None,
+    exact_model: bool = False,
 ) -> AsyncIterator[dict]:
     """Yield {"text": str} per token, then {"usage": {...}, "model": str} if the provider sent
     usage, or a single {"error": ...} and stop. `transport` exists so tests can fake the provider.
@@ -90,7 +91,8 @@ async def stream_openrouter(
     With `reasoning` (e.g. {"effort": "low"}), readable thinking streams as {"reasoning": str}, and the provider's
     structured blocks come once as {"reasoning_details": [...]}: send those back on the next turn of a tool loop."""
     headers = {"Authorization": f"Bearer {os.getenv('OPENROUTER_API_KEY')}"}
-    body = {"model": model_id(model), "messages": messages, "stream": True}
+    # exact_model: send the id as given (e.g. a ":free" one even when the server runs paid variants)
+    body = {"model": model if exact_model else model_id(model), "messages": messages, "stream": True}
     if tools:
         body["tools"] = tools
     if tool_choice:
