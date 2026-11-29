@@ -35,6 +35,9 @@ const CARD_MIN = { width: 200, height: 72 };
 const TRAY_ROOM = 44;
 /** The camera zooms out to bring search hits into the clear, but never past this: below it a card can't be read. */
 const MIN_READABLE = 0.5;
+/** Where a picked card's centre sits in the clear part, top to bottom: the middle of its bottom third, so the tree
+ * above it shows. */
+const FOCUS_Y = 5 / 6;
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -50,7 +53,7 @@ function clearArea(): Box | null {
 }
 
 /** Keeps what the user is looking for in the clear part of the board, gliding the camera only when it has to:
- *  - a picked card is centred in the clear part, at the same zoom;
+ *  - a picked card is placed in the clear part (centred across, below the middle), at the same zoom;
  *  - search hits hidden under the search panel are brought out (zooming out a little if they don't fit);
  *  - a search result clicked (flyTo) is centred in the clear part, at a readable zoom. */
 function Camera() {
@@ -115,11 +118,11 @@ function Camera() {
       // how far to move a span so it lies in the room (centred if it's too big for it)
       const nudge = (start: number, size: number, from: number, room: number) =>
         size > room ? from + (room - size) / 2 - start : start < from ? from - start : start + size > from + room ? from + room - (start + size) : 0;
-      // a picked card alone is centred in the clear part; hits are only nudged into it
-      const centre = (start: number, size: number, from: number, room: number) => from + (room - size) / 2 - start;
-      const move = active && !fitAll ? centre : nudge;
-      const dx = move(box.x, box.width, clear.x, clear.width);
-      const dy = move(box.y, box.height, clear.y, clear.height);
+      // a picked card alone is placed in the clear part (centred across, low down); hits are only nudged into it
+      const place = (at: number) => (start: number, size: number, from: number, room: number) => from + room * at - size / 2 - start;
+      const focus = active && !fitAll;
+      const dx = (focus ? place(0.5) : nudge)(box.x, box.width, clear.x, clear.width);
+      const dy = (focus ? place(FOCUS_Y) : nudge)(box.y, box.height, clear.y, clear.height);
       if (Math.abs(dx) < 2 && Math.abs(dy) < 2 && z === zoom) return;
       const to = { x: ox + dx, y: oy + dy, zoom: z };
       if (active) {
