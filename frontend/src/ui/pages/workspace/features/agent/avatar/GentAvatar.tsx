@@ -35,7 +35,7 @@ const REST = { cx: 44, cy: 32, phi: PI / 2, d: 24, rs: 1, ls: 1, lo: 1, hands: 0
 const edge = (s: number) => Math.max(s, 0) * R + 1.5 * Math.min(Math.max(s, 0), 1);
 
 /* Timing, by the principles of animation. He's small and on screen for hours, so every loop is an action and a rest
- * (timing, staging), not constant motion. Big moves are anticipated by a counter-move or a swell (anticipation);
+ * (timing, staging), not constant motion, except thinking, which runs without a break. Big moves are anticipated by a counter-move or a swell (anticipation);
  * easing follows the physics: ease-in into a hit, ease-out away from one, sine for a pendulum (slow in and out);
  * parts land a beat apart and settle past their mark (overlapping action, follow-through); exits are quicker than
  * entrances. */
@@ -70,22 +70,23 @@ type Value = number | number[] | ((now: number) => number);
 type Step = number | Array<[Key, Value, Transition]>;
 type Script = { pose?: Pose; steps: Step[]; repeat?: boolean };
 
-// thinking's round, in seconds: R charges 0-.15, flies .15-.4, comes back .4-.65; L charges .65-.8, flies .8-1.05,
-// comes back 1.05-1.3; then both rest until 1.65, so it reads as a volley and a breath, not a buzz
-const VOLLEY = 1.65;
+// thinking's round, one second with no rest (it's the one loop that runs without a break): R flies out 0-.25 and
+// back .25-.5, then L out .5-.75 and back .75-1. Each lens swells as the spring stretches, biggest at full stretch,
+// and is back to size as it lands, so the energy reads as stored in the line.
+const VOLLEY = 1;
 const beats = (...s: number[]) => s.map((x) => x / VOLLEY);
 
 const SCRIPTS: Record<GentAvatarState, Script> = {
   idle: { steps: [] },
-  // the lenses knock each other back and forth on the line, a spring: at each touch the lens about to go swells
-  // with the energy it's taking in, then R runs out and back while L waits, then L does, then a rest
+  // the lenses knock each other back and forth on the line, a spring, without stopping: R runs out and back while L
+  // waits, then L does; each swells as it stretches the line out
   thinking: {
     pose: { cx: 40, d: 16 },
     steps: [[
-      ["cx", [40, 40, 50.5, 40, 40], { duration: VOLLEY, times: beats(0, 0.15, 0.4, 0.65, VOLLEY), ease: ["linear", OUT, IN, "linear"], repeat: Infinity }],
-      ["d", [16, 16, 26.5, 16, 16, 26.5, 16, 16], { duration: VOLLEY, times: beats(0, 0.15, 0.4, 0.65, 0.8, 1.05, 1.3, VOLLEY), ease: ["linear", OUT, IN, "linear", OUT, IN, "linear"], repeat: Infinity }],
-      ["rs", [1, CHARGE, 1, 1], { duration: VOLLEY, times: beats(0, 0.15, 0.4, VOLLEY), ease: ["easeIn", OUT, "linear"], repeat: Infinity }],
-      ["ls", [1, 1, CHARGE, 1, 1], { duration: VOLLEY, times: beats(0, 0.65, 0.8, 1.05, VOLLEY), ease: ["linear", "easeIn", OUT, "linear"], repeat: Infinity }],
+      ["cx", [40, 50.5, 40, 40], { duration: VOLLEY, times: beats(0, 0.25, 0.5, VOLLEY), ease: [OUT, IN, "linear"], repeat: Infinity }],
+      ["d", [16, 26.5, 16, 26.5, 16], { duration: VOLLEY, times: beats(0, 0.25, 0.5, 0.75, VOLLEY), ease: [OUT, IN, OUT, IN], repeat: Infinity }],
+      ["rs", [1, CHARGE, 1, 1], { duration: VOLLEY, times: beats(0, 0.25, 0.5, VOLLEY), ease: [OUT, IN, "linear"], repeat: Infinity }],
+      ["ls", [1, 1, CHARGE, 1], { duration: VOLLEY, times: beats(0, 0.5, 0.75, VOLLEY), ease: ["linear", OUT, IN], repeat: Infinity }],
     ]],
   },
   // a grandfather clock: the right lens is the face, the left the pendulum, one swing a second (sine), the minute
