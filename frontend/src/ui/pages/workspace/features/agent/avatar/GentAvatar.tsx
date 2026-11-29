@@ -21,7 +21,13 @@ import type { GentAvatarState } from "./avatarState";
  * the lenses (0 is gone), lo fades the left lens and the line, spin turns the whole pair about the centre, and the
  * clock hands show while waiting. A state is a pose of the rig, sprung into, then a script played from it. */
 
-type GentAvatarProps = { state: GentAvatarState; size?: number; className?: string };
+type GentAvatarProps = {
+  state: GentAvatarState;
+  /** idle with the pointer close by: his lenses draw together to look at it */
+  near?: boolean;
+  size?: number;
+  className?: string;
+};
 
 const KEYS = ["cx", "cy", "phi", "d", "rs", "ls", "lo", "spin", "hands", "minute"] as const;
 type Key = (typeof KEYS)[number];
@@ -195,7 +201,10 @@ const SCRIPTS: Record<GentAvatarState, Script> = {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function GentAvatar({ state, size, className }: GentAvatarProps) {
+// idle and looking at the pointer: the lenses draw together, nearly touching, around the centre
+const LOOKING: Script = { pose: { cx: 40.5, d: 17 }, steps: [] };
+
+export function GentAvatar({ state, near = false, size, className }: GentAvatarProps) {
   const still = useReducedMotion();
   const rig: Rig = {
     cx: useMotionValue(REST.cx),
@@ -235,7 +244,7 @@ export function GentAvatar({ state, size, className }: GentAvatarProps) {
   const hourTip = { x: useTransform(() => hand(3, (2 * PI) / 3)[0]), y: useTransform(() => hand(3, (2 * PI) / 3)[1]) };
 
   useEffect(() => {
-    const script = SCRIPTS[state];
+    const script = state === "idle" && near ? LOOKING : SCRIPTS[state];
     let live: AnimationPlaybackControlsWithThen[] = [];
     let stopped = false;
     const go = (vals: Array<[Key, Value, Transition]>) =>
@@ -265,7 +274,7 @@ export function GentAvatar({ state, size, className }: GentAvatarProps) {
     };
     // the rig's motion values are stable for the component's life
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, still]);
+  }, [state, still, state === "idle" && near]);
 
   return (
     <svg

@@ -67,7 +67,7 @@ export function GentDock() {
   useSpringWidth(panelRef, `${mode}:${status}:${controls}:${showing}`);
   // the closed dock leans toward a pointer that comes near it (not the open chat: you're reading that)
   // only an idle Gent is drawn to the pointer: while he works, the dock holds still
-  useMagnet(panelRef, mode !== "chat" && !busy && !asking && state === "idle");
+  const near = useMagnet(panelRef, mode !== "chat" && !busy && !asking && state === "idle");
 
   // the project's thread with Gent, from the server (and him, live, if he's mid-task)
   const projectId = project?.id;
@@ -190,7 +190,7 @@ export function GentDock() {
         {/* the pill row: the composer in every size (only the socket shows in the circle) */}
         <div className="gent-dock-bar">
           <span ref={socket} className="gent-socket" data-home={home || undefined} data-phase={phase}>
-            <GentAvatar state={!busy && outcome?.kind === "done" ? "success" : !busy && outcome?.kind === "error" ? "failure" : state} size={30} />
+            <GentAvatar state={!busy && outcome?.kind === "done" ? "success" : !busy && outcome?.kind === "error" ? "failure" : state} near={near} size={30} />
           </span>
           <span role="status" className="gent-live">{busy ? status : (outcome?.label ?? "")}</span>
           {showing === "status" && <NowLine status={status} />}
@@ -284,12 +284,16 @@ function NowLine({ status }: { status: string }) {
 const MAGNET_RANGE = 110;
 const MAGNET_PULL = 14;
 
+/** Returns whether the pointer is within the magnet's range (his lenses draw together to look at it). */
 function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
+  const [near, setNear] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el || !on || reducedMotion() || !matchMedia("(pointer: fine)").matches) return;
     let frame = 0;
     let last: { x: number; y: number } | null = null;
+    let looking = false;
+    const look = (v: boolean) => v !== looking && setNear((looking = v));
     const apply = () => {
       frame = 0;
       if (!last) return;
@@ -303,6 +307,7 @@ function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
       el.style.setProperty("--magnet-y", `${(dy * k * MAGNET_PULL).toFixed(1)}px`);
       el.style.setProperty("--magnet-tilt", `${(dx * k * 12).toFixed(1)}deg`);
       el.toggleAttribute("data-magnet", k > 0);
+      look(k > 0);
     };
     const move = (e: globalThis.PointerEvent) => {
       if (e.pointerType !== "mouse") return;
@@ -315,6 +320,7 @@ function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
       el.style.removeProperty("--magnet-y");
       el.style.removeProperty("--magnet-tilt");
       el.removeAttribute("data-magnet");
+      look(false);
     };
     window.addEventListener("pointermove", move, { passive: true });
     document.documentElement.addEventListener("pointerleave", leave);
@@ -325,6 +331,7 @@ function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
       leave();
     };
   }, [ref, on]);
+  return near;
 }
 
 function useSpringWidth(ref: React.RefObject<HTMLElement | null>, key: string) {
