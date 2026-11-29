@@ -198,8 +198,8 @@ const SCRIPTS: Record<GentAvatarState, Script> = {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// idle and looking at the pointer: the lenses draw together, nearly touching, around the centre
-const LOOKING: Script = { pose: { cx: 40.5, d: 17 }, steps: [] };
+// idle and looking at the pointer: the lenses draw in a little, around the centre
+const LOOKING: Script = { pose: { cx: 42.5, d: 21 }, steps: [] };
 
 export function GentAvatar({ state, near = false, size, className }: GentAvatarProps) {
   const still = useReducedMotion();
