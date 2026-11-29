@@ -474,6 +474,9 @@ export async function compactNode(nodeId: string) {
   // the real card takes the placeholder's place (it already pinned in), then the tree is re-read
   confirmedForks.add(res.node.id);
   useTreeStore.getState().replaceNode(tempId, res.node);
+  // the placeholder's empty thread came across with it: read the real card's, which holds the summary
+  const fresh = await api.nodes.get(res.node.id).catch(() => null);
+  if (fresh) useTreeStore.getState().setChats(res.node.id, fresh.chats);
   await withCompactCard(res.node);
   useTreeStore.getState().setActive(res.node.id);
 }

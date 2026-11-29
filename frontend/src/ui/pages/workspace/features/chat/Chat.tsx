@@ -361,16 +361,27 @@ export function Chat({ className }: ChatProps) {
             </Frame>
           ) : (
             <Frame as="ol" gap="2" className="chat-history" aria-live="polite" aria-busy={chat.streaming !== null} aria-label="Conversation">
-              {folded > 0 && (
+              {chat.foldedCount > 0 && (
                 <Frame as="li" align="center" className="chat-earlier">
-                  <Button
-                    hierarchy="tertiary"
-                    size="s"
-                    icon="unfold_more"
-                    showIcon
-                    label={`Show earlier · ${folded} card${folded === 1 ? "" : "s"}`}
-                    onClick={() => setEarlierFor(chat.activeNodeId)}
-                  />
+                  {folded > 0 ? (
+                    <Button
+                      hierarchy="tertiary"
+                      size="s"
+                      icon="unfold_more"
+                      showIcon
+                      label={`Show earlier · ${folded} card${folded === 1 ? "" : "s"}`}
+                      onClick={() => setEarlierFor(chat.activeNodeId)}
+                    />
+                  ) : (
+                    <Button
+                      hierarchy="tertiary"
+                      size="s"
+                      icon="unfold_less"
+                      showIcon
+                      label={`Hide earlier · ${chat.foldedCount} card${chat.foldedCount === 1 ? "" : "s"}`}
+                      onClick={() => setEarlierFor(null)}
+                    />
+                  )}
                 </Frame>
               )}
               <HistoryList
