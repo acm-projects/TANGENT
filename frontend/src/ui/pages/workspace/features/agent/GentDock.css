@@ -898,54 +898,7 @@
   opacity: 0.8;
 }
 
-/* the field and, while he works and you type, his status shrunk to a line over it */
-.gent-field-wrap {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.gent-field-wrap[data-tucked],
-.gent-dock[data-mode="circle"] .gent-field-wrap {
-  flex: 0 0 0;
-}
-
-.gent-field-over {
-  display: block;
-  max-width: 26rem;
-  padding-inline: var(--space-1);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: clip;
-  font-size: 0.6875rem;
-  line-height: 1.2;
-  color: var(--dock-soft);
-  transform-origin: left bottom;
-}
-
-.gent-field-over + .gent-field {
-  padding-block: 0 0.2rem;
-}
-
-/* room for his status over the field, not just the few words typed so far */
-.gent-field-wrap:has(.gent-field-over) {
-  min-width: min(16rem, 100%);
-}
-
-/* in its wrapper the field fills the width from the left, under the status line, as it did in the row */
-.gent-dock .gent-field-wrap {
-  align-items: stretch;
-}
-
-.gent-dock .gent-field-wrap .gent-field {
-  align-self: stretch;
-  max-width: none;
-  text-align: start;
-}
-
-/* wide enough for the whole placeholder ("Ask Gent to look into…"): the field sizes to what's typed */
-.gent-dock[data-mode="pill"] .gent-field-wrap:not([data-tucked]) {
+/* the field sizes to what's typed: wide enough for the whole placeholder while it's empty */
+.gent-dock[data-mode="pill"] .gent-field:not([data-tucked]) {
   min-width: 11rem;
 }

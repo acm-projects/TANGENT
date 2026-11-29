@@ -198,34 +198,17 @@ export function GentDock() {
           <span role="status" className="gent-live">{busy ? status : (said?.label ?? "")}</span>
           {showing === "status" && <NowLine status={status} />}
           {showing === "ended" && said && <NowLine status={said.label} />}
-          {/* typing while he works: his status shrinks to a small line over the field, so it's plain you're writing */}
-          <span className="gent-field-wrap" data-tucked={showing ? true : undefined}>
-            <AnimatePresence initial={false}>
-              {busy && !showing && mode === "pill" && (
-                <motion.span
-                  key="over"
-                  className="gent-field-over"
-                  title={status}
-                  initial={{ opacity: 0, y: 8, scale: 1.25 }}
-                  animate={{ opacity: 1, y: 0, scale: 1, transition: spring.lift }}
-                  exit={{ opacity: 0, y: 8, scale: 1.25, transition: { duration: 0.12 } }}
-                >
-                  {status}
-                </motion.span>
-              )}
-            </AnimatePresence>
-            <Input
-              ref={fieldRef}
-              aria-label={busy ? `Gent: ${status}. Tell him something while he works` : "Give Gent a task"}
-              placeholder={error ?? (busy ? "Tell Gent something…" : "Ask Gent to look into…")}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={onKeyDown}
-              className="gent-field"
-              data-busy={busy || undefined}
-              data-tucked={showing ? true : undefined}
-            />
-          </span>
+          <Input
+            ref={fieldRef}
+            aria-label={busy ? `Gent: ${status}. Tell him something while he works` : "Give Gent a task"}
+            placeholder={error ?? (busy ? "Tell Gent something…" : "Ask Gent to look into…")}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={onKeyDown}
+            className="gent-field"
+            data-busy={busy || undefined}
+            data-tucked={showing ? true : undefined}
+          />
           {controls && (
           <Frame direction="row" gap="0" align="center" className="gent-dock-actions">
             {busy && <Button hierarchy="tertiary" size="s" label="Stop Gent" icon="stop" showIcon showLabel={false} onClick={() => void stopTask()} />}
