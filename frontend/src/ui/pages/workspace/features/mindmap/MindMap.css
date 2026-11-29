@@ -321,52 +321,88 @@
   border-color: var(--color-text-muted);
 }
 
-.mindmap-node-seal {
+/* A debate's verdict is a certificate: a slate ribbon tucked under its bottom edge, two notched tails (not red: red
+ * is for the user's own actions; slate holds on paper and the dark board alike). It hangs from behind the card (MindMapNode's body), so the card sits on it. */
+.mindmap-node-ribbon,
+.mindmap-node-ribbon::before,
+.mindmap-node-ribbon::after {
   position: absolute;
-  top: -0.9rem;
-  right: -0.7rem;
-  /* over the inner rule, which would otherwise be drawn across it */
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 2.3rem;
-  height: 2.3rem;
-  line-height: 1;
-  border: 3px double var(--color-border-on-paper);
-  border-radius: var(--radius-full);
-  background: var(--texture-grain), var(--color-slip);
-  box-shadow: 1px 2px 3px var(--color-string-shadow);
-  /* paper's own ink, so the seal reads on Gent's ink card too */
-  color: var(--color-text-on-paper-secondary);
-  rotate: -14deg;
   pointer-events: none;
 }
 
-/* the ring sits crooked, the gavel inside stays upright so it reads at a glance */
-.mindmap-node-seal [data-ui="icon"] {
-  rotate: 14deg;
+.mindmap-node-ribbon {
+  z-index: -1;
+  left: 1rem;
+  bottom: -1.9rem;
+  width: 2rem;
+  height: 2.6rem;
 }
 
-/* pressed in as the card is picked, like the pin */
-.mindmap-node[data-debate][data-state="selected"] .mindmap-node-seal {
-  animation: seal-press var(--motion-spring) var(--ease-spring);
+.mindmap-node-ribbon::before,
+.mindmap-node-ribbon::after {
+  content: "";
+  top: 0;
+  width: 0.9rem;
+  height: 100%;
+  background: var(--texture-grain), var(--color-tag-slate);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  filter: drop-shadow(0 1px 1px var(--color-string-shadow));
+  transform-origin: top center;
+  transition: rotate var(--motion-base) var(--ease-out);
 }
 
-@keyframes seal-press {
-  from {
-    scale: 1.35;
-    rotate: -30deg;
-  }
+.mindmap-node-ribbon::before {
+  left: 0.1rem;
+  rotate: 9deg;
+}
+
+.mindmap-node-ribbon::after {
+  right: 0.1rem;
+  rotate: -7deg;
+}
+
+/* picked or hovered, the tails swing apart a little */
+.mindmap-node-wrap:hover .mindmap-node-ribbon::before,
+.mindmap-node-body:has([data-state="selected"]) .mindmap-node-ribbon::before {
+  rotate: 15deg;
+}
+
+.mindmap-node-wrap:hover .mindmap-node-ribbon::after,
+.mindmap-node-body:has([data-state="selected"]) .mindmap-node-ribbon::after {
+  rotate: -13deg;
+}
+
+/* A question for you is a ruled index card: a heading rule in slate, then faint lines down it, under the text
+ * (over the paper: the Panel isolates, its paper is its ::before) and its top-right corner turned down. */
+.mindmap-node-lines,
+.mindmap-node-fold {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.mindmap-node-lines {
+  inset: 6px 4px 4px;
+  background:
+    linear-gradient(var(--color-tag-slate), var(--color-tag-slate)) 0 1.45rem / 100% 1px no-repeat,
+    repeating-linear-gradient(transparent 0 calc(1.15rem - 1px), var(--color-border) calc(1.15rem - 1px) 1.15rem) 0 1.6rem / 100% calc(100% - 1.6rem) no-repeat;
+  opacity: 0.7;
+}
+
+.mindmap-node-fold {
+  z-index: 1;
+  top: 0;
+  right: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  /* the flap: the card's back, folded over its corner; the corner behind it is the board */
+  background: linear-gradient(225deg, var(--color-board) 50%, color-mix(in oklab, var(--color-card-alt) 88%, #000) 50%);
+  box-shadow: -1px 1px 2px var(--color-string-shadow);
 }
 
 /* the token count sits inside the inner rule */
 .mindmap-node[data-debate] {
   padding-bottom: var(--space-3);
-}
-
-/* the seal takes the corner a tag would, so tags shift along */
-.mindmap-node[data-debate] .mindmap-node-tag {
-  right: 2.4rem;
 }
 
 /* An attachment tag: a small slip clipped over the card's top-right corner,

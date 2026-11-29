@@ -280,6 +280,8 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
         className="mindmap-node-body"
       >
         {/* a compact card is the thread above pressed into one: the sheets it was pressed from fan out under it */}
+        {/* a debate's verdict is a certificate: its ribbon hangs from under the card */}
+        {data.debate && <span className="mindmap-node-ribbon" aria-hidden="true" />}
         {data.compact && (
           <span className="mindmap-node-stack" aria-hidden="true">
             <span />
@@ -344,22 +346,14 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
           {data.compact && (
             <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content={isPending(id) ? "Compacting" : "Compacted"} />
           )}
-          {data.debate && (
-            <>
-              <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="Judgment" />
-              {/* the court's seal pressed into the corner: this card is a debate's verdict */}
-              <Frame as="span" gap="0" className="mindmap-node-seal" aria-label="A debate's verdict" role="img">
-                <Icon icon="gavel" size="m" />
-              </Frame>
-            </>
-          )}
+          {data.debate && <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="Judgment" />}
           {data.question && (
             <>
+              {/* a question an AI asked, on a ruled index card with its corner turned down: answer it on the slip
+                  below, and each answer branches from here */}
+              {!gentAsked && <span className="mindmap-node-lines" aria-hidden="true" />}
+              {!gentAsked && <span className="mindmap-node-fold" aria-hidden="true" />}
               <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="Question for you" />
-              {/* a question an AI asked: answer it on the slip below, and each answer branches from here */}
-              <Frame as="span" gap="0" className="mindmap-node-seal" aria-label="A question for you" role="img">
-                <Icon icon="question_mark" size="m" />
-              </Frame>
             </>
           )}
           <Frame direction="row" gap="2" align="center">

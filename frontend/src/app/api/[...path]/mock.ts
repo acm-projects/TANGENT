@@ -78,6 +78,15 @@ Object.assign(node("n-5", "p-1", "p-1-root", 1, "The Sea Peoples", [
 ]), { node_type: "debate" });
 node("n-6", "p-1", "n-5", 0, "Medinet Habu inscriptions", []);
 node("n-7", "p-1", "p-1-root", 2, "Earthquake storm theory", []);
+// a question a card asked the user: its look on the map (a ruled index card)
+Object.assign(node("n-8", "p-1", "n-7", 0, "Which region should we test first?", []), {
+  node_type: "question",
+  question: {
+    prompt: "Which region should we test first?", type: "single", about: "intent", recommended: "The Levant",
+    options: [{ label: "The Levant" }, { label: "Anatolia" }, { label: "The Aegean" }],
+    trail: [], asker: { by: "node", model: "claude-sonnet-5-5" }, chain: "n-8", answers: [],
+  },
+});
 seedTree("p-2", "Why do cats purr?");
 seedTree("p-3", null);
 
