@@ -949,7 +949,8 @@
   opacity: 0;
   pointer-events: none;
   translate: -50% 0.5rem;
-  transition: opacity var(--motion-fast) var(--ease-out), translate var(--motion-spring) var(--ease-spring);
+  /* hiding is the rise run backwards: it sinks back on the same spring while it fades, rather than vanishing first */
+  transition: opacity var(--motion-base) var(--ease-out), translate var(--motion-spring) var(--ease-spring);
 }
 
 .gent-dock .gent-grip-tab[data-shown] {
