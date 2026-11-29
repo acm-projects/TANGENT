@@ -326,7 +326,7 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
               </motion.span>
             )}
           </AnimatePresence>
-          {(!data.hasParent || data.debate) && <Decal kind="shape" className="mindmap-node-rule" />}
+          {(!data.hasParent || data.debate || data.question) && <Decal kind="shape" className="mindmap-node-rule" />}
           {data.tag && <TagMark shape={data.tag.shape} color={data.tag.color} mark={tagMark(data.tag.color, tagName)} className="mindmap-node-tagmark" data-shape={data.tag.shape} role="img" aria-label={`Tagged: ${tagName || data.tag.color}`} />}
           {!data.hasParent && <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="The case" />}
           {data.compact && (

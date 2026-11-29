@@ -372,6 +372,19 @@
   rotate: -13deg;
 }
 
+/* A question for you is a slip waiting to be filled in: a dashed rule inset like a perforation, darkening when
+ * the card is hovered or picked. */
+.mindmap-node[data-question] .mindmap-node-rule {
+  inset: 5px;
+  border: 1.5px dashed var(--color-text-muted);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--motion-fast) var(--ease-out);
+}
+
+.mindmap-node[data-question]:is(:hover, [data-state="selected"]) .mindmap-node-rule {
+  border-color: var(--color-text-secondary);
+}
+
 /* the token count sits inside the inner rule */
 .mindmap-node[data-debate] {
   padding-bottom: var(--space-3);
