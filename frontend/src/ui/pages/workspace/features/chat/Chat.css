@@ -172,7 +172,8 @@
 
 .chat-court-bar {
   position: sticky;
-  top: 0;
+  /* below the scroll's top fade (.chat-scroll's mask): a mask can't be layered under, so the bar stays clear of it */
+  top: var(--space-6);
   z-index: 3;
   justify-content: center;
   padding: var(--space-2) 0;
