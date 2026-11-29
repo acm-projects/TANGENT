@@ -1275,15 +1275,7 @@
   color: inherit;
 }
 
-/* the icon buttons' padding would inset their glyphs from the text column below: pull them out to its edges */
+/* the header's icon buttons reach into the sheet's side gutter, toward its edges */
 .chat-head {
-  margin-inline: calc(-1 * var(--space-2));
-}
-
-/* full screen: the header rides the reading column too, its glyphs on the column's edges */
-.chat[data-layout="expanded"] .chat-head {
-  width: calc(100% + 2 * var(--space-2));
-  max-width: calc(48rem + 2 * var(--space-2));
-  margin-inline: 0;
-  align-self: center;
+  margin-inline: calc(-1 * var(--space-3));
 }
