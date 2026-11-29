@@ -257,7 +257,7 @@ export function Chat({ className }: ChatProps) {
       {/* collapsed: a tab on the board's edge that opens the sheet again (the sheet stays mounted, so a draft survives) */}
       {collapsed && (
         <button type="button" className="chat-tab" aria-label="Open the chat" title="Open the chat" onClick={() => setCollapsed(false)}>
-          <Icon icon="left_panel_open" size="m" />
+          <Icon icon="chevron_left" size="m" />
           <Text as="span" face="stamp" size="xxs" className="chat-tab-label" content={activeNode ? `Case notes · ${chat.activeExhibit}` : "Case notes"} />
         </button>
       )}
