@@ -730,6 +730,7 @@
 }
 
 .mindmap-case-kicker {
+  margin-top: 3px; /* clear of the stitching along the plate's top */
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
