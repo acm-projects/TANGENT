@@ -54,9 +54,6 @@ const SWAY = [0.37, 0, 0.63, 1] as const; // a pendulum's sine
 const SETTLE = [0.25, 0.1, 0.25, 1] as const;
 const BOUNCY: Transition = { type: "spring", visualDuration: 0.5, bounce: 0.45 };
 const SNAP: Transition = { type: "spring", visualDuration: 0.35, bounce: 0.4 };
-// arriving: a quick pop, still overshooting
-const POP: Transition = { type: "spring", visualDuration: 0.22, bounce: 0.4 };
-const POP_LINE: Transition = { type: "spring", visualDuration: 0.3, bounce: 0.4 };
 const SHOOT: Transition = { type: "spring", visualDuration: 0.4, bounce: 0.35 };
 // anticipation: before a lens launches it swells, gathering energy, and lets it go as it flies
 const CHARGE = 1.2;
@@ -164,22 +161,9 @@ const SCRIPTS: Record<GentAvatarState, Script> = {
   },
   // moving between cards: no move of its own (the cartwheel was dropped), he holds the rest pose
   cd: { steps: [] },
-  // once, quick: a dot pops into the right lens, then the line runs out and the left lens pops on its end
-  arriving: {
-    steps: [
-      [["rs", 0, { duration: 0 }], ["ls", 0, { duration: 0 }], ["d", 0, { duration: 0 }], ["cx", 32, { duration: 0 }], ["cy", 32, { duration: 0 }], ["phi", PI / 2, { duration: 0 }], ["hands", 0, { duration: 0 }], ["lo", 1, { duration: 0 }]],
-      [["rs", 1, POP], ["d", 24, { ...POP_LINE, delay: 0.03 }], ["cx", 44, { ...POP_LINE, delay: 0.03 }], ["ls", 1, { ...POP, delay: 0.07 }]],
-    ],
-  },
-  // once, and quicker than arriving: he gathers himself (a swell), pulls into one dot and goes
-  leaving: {
-    steps: [
-      [["rs", 1.12, { duration: 0.06, ease: "easeOut" }], ["ls", 1.12, { duration: 0.06, ease: "easeOut" }], ["hands", 0, { duration: 0.06 }]],
-      [["d", 0, { duration: 0.12, ease: IN }], ["cx", 32, { duration: 0.12, ease: IN }], ["cy", 32, { duration: 0.12, ease: IN }]],
-      [["rs", 0.35, { duration: 0.05 }], ["ls", 0, { duration: 0.05 }]],
-      [["rs", 0, { duration: 0.09, ease: "easeIn" }]],
-    ],
-  },
+  // landing on a card and taking off: no move of their own (they were dropped), he holds the rest pose
+  arriving: { steps: [] },
+  leaving: { steps: [] },
   // once: a nod, quick down, up past level, and settling
   success: {
     pose: REST,
