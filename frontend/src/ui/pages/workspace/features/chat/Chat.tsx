@@ -290,7 +290,7 @@ export function Chat({ className }: ChatProps) {
       )}
       <MergeChoices value={choices}>
       <Frame gap="2" className="chat-inner" inert={collapsed}>
-        <Frame as="header" direction="row" justify="between" align="center">
+        <Frame as="header" direction="row" justify="between" align="center" className="chat-head">
           <Button
             hierarchy="tertiary"
             size="l"
@@ -319,7 +319,7 @@ export function Chat({ className }: ChatProps) {
             hierarchy="tertiary"
             size="l"
             label="Collapse chat"
-            icon="right_panel_close"
+            icon="chevron_right"
             showIcon
             showLabel={false}
             onClick={collapse}
