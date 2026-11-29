@@ -483,7 +483,10 @@ export class InkSurface {
       const [vx, vy] = FLOW[name];
       // a fill's noise is laid out in screen space (the canvas's own position is taken back out), so panels that touch
       // or overlap, like the dock and its grip tab, carry one continuous texture; an outline keeps its own offset
-      pattern.setTransform(new DOMMatrix([1, 0, 0, 1, (shared ? vx * t - at.x : this.offset + vx * t) * dpr, (shared ? vy * t - at.y : this.offset * 0.7 + vy * t) * dpr]));
+      // (the canvas sits on whole device pixels, so its position is taken out rounded to them: a fractional one left
+      // two touching panels' noise half a pixel apart, a visible seam)
+      const [sx, sy] = shared ? [vx * t * dpr - Math.round(at.x * dpr), vy * t * dpr - Math.round(at.y * dpr)] : [(this.offset + vx * t) * dpr, (this.offset * 0.7 + vy * t) * dpr];
+      pattern.setTransform(new DOMMatrix([1, 0, 0, 1, sx, sy]));
       ctx.fillStyle = pattern;
       ctx.fillRect(0, 0, W, H);
     }

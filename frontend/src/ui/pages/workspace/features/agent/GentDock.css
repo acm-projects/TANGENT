@@ -949,15 +949,15 @@
  * dock and tab read as one shape */
 .gent-dock .gent-grip-tab {
   position: absolute;
-  bottom: -0.78rem;
+  bottom: -12px; /* whole px, like the size: a fractional spot shifts its noise off the dock's */
   left: 50%;
   z-index: 3; /* above the dock's own rows, so nothing of theirs paints over the tab */
   box-shadow: none;
   filter: none;
-  width: 4.06rem;
+  width: 64px;
   /* taller than what shows: its rounded top and its fuzzy upper edge sink into the dock, and the clip cuts the tab
    * off just inside the dock's bottom edge, so the sides run straight into the dock and the two inks meet with no seam */
-  height: 2.75rem;
+  height: 44px;
   /* hidden: tucked up into the dock, its clip moved up by as much so the cut stays on the dock's edge and the tab
    * slides out of sight behind it; it tucks away quickly (ease-in) and drops out on the spring */
   clip-path: inset(46px -12px 0 -12px); /* bottom above top: nothing shows, not even the fuzz on its bottom edge */
@@ -1020,7 +1020,7 @@
 
 /* with the chat open the tab goes back on the dock's top edge, where the chat opens from: the same tab, mirrored */
 .gent-dock[data-mode="chat"] .gent-grip-tab {
-  top: -0.78rem;
+  top: -12px;
   bottom: auto;
   clip-path: inset(0 -12px 46px -12px);
   translate: -50% 18px;
