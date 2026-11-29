@@ -476,16 +476,18 @@ export class InkSurface {
     ctx.globalAlpha = this.mottle;
     if (this.patterns?.tex !== tex) this.patterns = { tex, blotch: ctx.createPattern(tex.blotch, "repeat"), grain: ctx.createPattern(tex.grain, "repeat") };
     const shared = this.kind === "fill";
-    const at = shared ? this.canvas.getBoundingClientRect() : { x: 0, y: 0 };
+    const at = shared ? this.canvas.getBoundingClientRect() : { x: 0, y: 0, width: 0 };
+    // how much transforms above it (a scaled dock) enlarge the canvas on screen
+    const scale = shared && this.canvas.offsetWidth ? at.width / this.canvas.offsetWidth : 1;
     for (const name of ["blotch", "grain"] as const) {
       const pattern = this.patterns[name];
       if (!pattern) continue;
       const [vx, vy] = FLOW[name];
       // a fill's noise is laid out in screen space (the canvas's own position is taken back out), so panels that touch
       // or overlap, like the dock and its grip tab, carry one continuous texture; an outline keeps its own offset
-      // (the canvas sits on whole device pixels, so its position is taken out rounded to them: a fractional one left
-      // two touching panels' noise half a pixel apart, a visible seam)
-      const [sx, sy] = shared ? [vx * t * dpr - Math.round(at.x * dpr), vy * t * dpr - Math.round(at.y * dpr)] : [(this.offset + vx * t) * dpr, (this.offset * 0.7 + vy * t) * dpr];
+      // (the position is divided by the canvas's on-screen scale: a scaled dock, like the hover magnet, draws its canvas
+      // pixels larger, and its tab sits at a different spot, so an unscaled offset put their noise apart by a seam)
+      const [sx, sy] = shared ? [(vx * t - at.x / scale) * dpr, (vy * t - at.y / scale) * dpr] : [(this.offset + vx * t) * dpr, (this.offset * 0.7 + vy * t) * dpr];
       pattern.setTransform(new DOMMatrix([1, 0, 0, 1, sx, sy]));
       ctx.fillStyle = pattern;
       ctx.fillRect(0, 0, W, H);

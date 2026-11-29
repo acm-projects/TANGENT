@@ -970,7 +970,10 @@
 
 /* only while the mouse is on the dock (focus alone leaves it hidden) */
 .gent-dock .gent-grip-tab[data-shown] {
-  clip-path: inset(25px -12px -12px -12px); /* the part past the dock's edge, and a lip over it: on top, not tucked under */
+  clip-path: inset(8px -12px -12px -12px); /* the part past the dock's edge and 24px over it */
+  /* and it fades into the dock over 12px, past the dock's pale rim: a hard cut showed as a line where the two inks'
+   * shading differs by a few levels */
+  mask-image: linear-gradient(to bottom, transparent 8px, #000 20px);
   translate: -50% 0;
   pointer-events: auto;
   transition:
@@ -1027,7 +1030,8 @@
 }
 
 .gent-dock[data-mode="chat"] .gent-grip-tab[data-shown] {
-  clip-path: inset(-12px -12px 25px -12px); /* the part past the dock's edge, and a lip over it */
+  clip-path: inset(-12px -12px 8px -12px);
+  mask-image: linear-gradient(to top, transparent 8px, #000 20px); /* fades into the dock, as on the bottom edge */
   translate: -50% 0;
 }
 
