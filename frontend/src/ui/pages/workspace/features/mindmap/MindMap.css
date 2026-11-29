@@ -372,34 +372,6 @@
   rotate: -13deg;
 }
 
-/* A question for you is a ruled index card: a heading rule in slate, then faint lines down it, under the text
- * (over the paper: the Panel isolates, its paper is its ::before) and its top-right corner turned down. */
-.mindmap-node-lines,
-.mindmap-node-fold {
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-}
-
-.mindmap-node-lines {
-  inset: 6px 4px 4px;
-  background:
-    linear-gradient(var(--color-tag-slate), var(--color-tag-slate)) 0 1.45rem / 100% 1px no-repeat,
-    repeating-linear-gradient(transparent 0 calc(1.15rem - 1px), var(--color-border) calc(1.15rem - 1px) 1.15rem) 0 1.6rem / 100% calc(100% - 1.6rem) no-repeat;
-  opacity: 0.7;
-}
-
-.mindmap-node-fold {
-  z-index: 1;
-  top: 0;
-  right: 0;
-  width: 1.1rem;
-  height: 1.1rem;
-  /* the flap: the card's back, folded over its corner; the corner behind it is the board */
-  background: linear-gradient(225deg, var(--color-board) 50%, color-mix(in oklab, var(--color-card-alt) 88%, #000) 50%);
-  box-shadow: -1px 1px 2px var(--color-string-shadow);
-}
-
 /* the token count sits inside the inner rule */
 .mindmap-node[data-debate] {
   padding-bottom: var(--space-3);

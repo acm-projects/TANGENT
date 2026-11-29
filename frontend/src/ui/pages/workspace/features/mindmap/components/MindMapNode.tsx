@@ -335,10 +335,7 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
           {data.debate && <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="Judgment" />}
           {data.question && (
             <>
-              {/* a question an AI asked, on a ruled index card with its corner turned down: answer it on the slip
-                  below, and each answer branches from here */}
-              {!gentAsked && <span className="mindmap-node-lines" aria-hidden="true" />}
-              {!gentAsked && <span className="mindmap-node-fold" aria-hidden="true" />}
+              {/* a question an AI asked: opened, it's answered in the chat, and each answer branches from here */}
               <Text as="span" face="stamp" size="xxs" className="mindmap-node-kicker" content="Question for you" />
             </>
           )}
