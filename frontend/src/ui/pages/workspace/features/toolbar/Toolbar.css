@@ -37,11 +37,10 @@
   border-radius: 0;
 }
 
-/* the panel's wrapper, which Motion swings out from the rail */
+/* the panel's wrapper, which Motion slides out from under the rail */
 .toolbar-slot {
   display: flex;
   margin: var(--space-4) 0;
-  transform-origin: left center;
 }
 
 /* Share and Settings: small cards level with their tiles */
@@ -49,13 +48,13 @@
   align-self: end;
 }
 
-/* Search and Sources: one sheet tucked under the rail, its paper running on beneath the leather (the gap and the
- * rail's width taken back); the rail sits above it and casts its shadow onto it */
-.toolbar-slot:is([data-panel="search"], [data-panel="sources"]) {
+/* every panel is one sheet tucked under the rail, its paper running on beneath the leather (the gap and the rail's
+ * width taken back); the rail sits above it and casts its shadow onto it */
+.toolbar-slot {
   margin-left: calc(-1 * (var(--space-rail) + var(--space-2)));
 }
 
-.toolbar-slot:is([data-panel="search"], [data-panel="sources"]) .toolbar-panel {
+.toolbar-slot .toolbar-panel {
   margin-left: 0;
 }
 
@@ -396,8 +395,9 @@
 
 .share,
 .settings {
-  width: 20rem;
+  width: calc(20rem + var(--space-rail));
   padding: var(--space-4);
+  padding-left: calc(var(--space-rail) + var(--space-4)); /* clear of the rail it's tucked under */
 }
 
 /* a member's initial on a round paper badge; an invite still out is a dashed one */
