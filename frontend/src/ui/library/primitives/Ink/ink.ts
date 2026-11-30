@@ -1,6 +1,7 @@
 /* Gent's ink print ("J", settled 2026-11-05): a solid ink shape whose edge feathers into the page as short fibres,
  * flecks and a faint creep, with uneven ink drifting inside. Drawn on a canvas at device resolution (SVG filters
- * looked pixelated). Ported from the gent-ink prototype; the numbers are the ones the user picked.
+ * looked pixelated). Ported from the gent-ink prototype; the numbers are the ones the user picked (the fuzz made
+ * stronger on 2026-11-30: longer, more fibres, a denser creep).
  *
  *   InkSurface   one inked shape on one canvas: a fill (Gent's panels) or an outline (the card he is in).
  *                `drawn` (0..1) draws an outline on from its top centre, both ways round, for his arrivals.
@@ -10,7 +11,7 @@
  * moving them is the flow. Only the longest quarter of the fibres and a third of the flecks sway; the rest is
  * drawn once into a cached base. */
 
-const J = { hairs: 2.4, reach: 2.6, tooth: 0.35, mottle: 0.1, pores: 0.55, swaySpeed: 2.6, swayAmount: 2.2 };
+const J = { hairs: 3, reach: 3.6, tooth: 0.35, mottle: 0.1, pores: 0.55, swaySpeed: 2.6, swayAmount: 2.2 };
 const FLOW = { blotch: [5.5, 2.2], grain: [-3.2, 4.1] } as const; // px per second, in different directions
 const BUCKETS = 5;
 
@@ -198,8 +199,8 @@ export function edgeOf(w: number, h: number, radius: number, kind: InkKind, seed
     }
     // the creep: for an outline only outward, so the card stays clean
     if (side.dir < 0) continue;
-    halos.push({ alpha: 0.14, pts: offsetEdge(pts, side.off + cfg.reach * 0.3, loopNoise(seed + 9, 12, 60, cfg.reach * 0.25)) });
-    halos.push({ alpha: 0.07, pts: offsetEdge(pts, side.off + cfg.reach * 0.65, loopNoise(seed + 13, 10, 50, cfg.reach * 0.35)) });
+    halos.push({ alpha: 0.2, pts: offsetEdge(pts, side.off + cfg.reach * 0.3, loopNoise(seed + 9, 12, 60, cfg.reach * 0.25)) });
+    halos.push({ alpha: 0.1, pts: offsetEdge(pts, side.off + cfg.reach * 0.65, loopNoise(seed + 13, 10, 50, cfg.reach * 0.35)) });
   }
   const lengths = hairs.map((hr) => hr.len).sort((a, b) => a - b);
   const longEnough = lengths[Math.floor(lengths.length * 0.75)] ?? 0;
@@ -494,8 +495,8 @@ export class InkSurface {
       // while it moves the edge has no fibres (too dear per frame): a soft blur of ink round it stands in for them, and
       // fades as the real ones fade in
       const [r, g, b] = hexToRgb(e.fill);
-      lc.shadowColor = `rgb(${r} ${g} ${b} / ${0.6 * (1 - fibres)})`;
-      lc.shadowBlur = 3 * dpr; // device px: the transform doesn't scale it
+      lc.shadowColor = `rgb(${r} ${g} ${b} / ${(1 - fibres)})`;
+      lc.shadowBlur = 5 * dpr; // device px: the transform doesn't scale it
       drawEdge(lc, { ...e, hairs: [], specks: [], halos: [] }, 0); // the solid shape, at full strength
       lc.shadowColor = "transparent";
       lc.shadowBlur = 0;
