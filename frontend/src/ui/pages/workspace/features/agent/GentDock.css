@@ -417,6 +417,12 @@
   display: none;
 }
 
+/* with the send button at its end, the pill's right padding matches its top and bottom, so the circle sits
+ * concentric in the rounded end */
+.gent-dock[data-mode="pill"] .gent-dock-bar:has(.gent-send) {
+  padding-right: 0.3125rem;
+}
+
 .gent-dock-actions {
   flex: none;
   align-self: center;
