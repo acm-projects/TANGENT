@@ -1,11 +1,9 @@
-import { memo, useDeferredValue, useRef, useState } from "react";
-import ReactMarkdown, { type Components } from "react-markdown";
-import rehypeKatex from "rehype-katex";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
+import { memo, useRef, useState } from "react";
+import type { Components } from "react-markdown";
 import type { ChatMessage } from "@/api/types";
 import { api } from "@/api";
 import { Button, Frame, Icon, InkPanel, Panel, Text, TextArea } from "@/ui/library";
+import { Markdown } from "../markdown";
 import { ToolRow, toolIcon } from "./ToolRow";
 
 /* One message (Figma "ChatBubble", 16:219).
@@ -34,13 +32,15 @@ type MessageBubbleProps = {
   /** how a reply's markdown elements render (Gent's report links the cards it names); keep it a stable object */
   markdown?: Components;
   projectId?: string;
+  /** set on the picked card's newest reply: its parse is saved among the recent cards' (../markdown.tsx) */
+  keepFor?: string;
 };
 
-export const MessageBubble = memo(function MessageBubble({ message, nodeId, onBranch, onRetry, onEdit, streaming = false, markdown, projectId }: MessageBubbleProps) {
+export const MessageBubble = memo(function MessageBubble({ message, nodeId, onBranch, onRetry, onEdit, streaming = false, markdown, projectId, keepFor }: MessageBubbleProps) {
   return message.role === "user" ? (
     <UserMessage message={message} onEdit={onEdit && nodeId ? (text) => onEdit(nodeId, message.seq, text) : undefined} />
   ) : (
-    <AssistantMessage message={message} nodeId={nodeId} onBranch={onBranch} onRetry={onRetry} streaming={streaming} markdown={markdown} projectId={projectId} />
+    <AssistantMessage message={message} nodeId={nodeId} onBranch={onBranch} onRetry={onRetry} streaming={streaming} markdown={markdown} projectId={projectId} keepFor={keepFor} />
   );
 });
 
@@ -158,11 +158,9 @@ function EditSlip({ draft, saving, onChange, onCancel, onSave }: { draft: string
   );
 }
 
-function AssistantMessage({ message, nodeId, onBranch, onRetry, streaming, markdown, projectId }: Omit<MessageBubbleProps, "message"> & { message: ChatMessage }) {
+function AssistantMessage({ message, nodeId, onBranch, onRetry, streaming, markdown, projectId, keepFor }: Omit<MessageBubbleProps, "message"> & { message: ChatMessage }) {
   const [copied, setCopied] = useState(false);
   const [citationError, setCitationError] = useState<string | null>(null);
-  // a streaming reply re-parses its markdown and maths as it grows: React may skip to the latest text under load
-  const deferred = useDeferredValue(message.content);
   const citations = new Map((message.citations ?? []).map((citation) => [citation.evidence_id, citation]));
 
   async function copy() {
@@ -183,9 +181,7 @@ function AssistantMessage({ message, nodeId, onBranch, onRetry, streaming, markd
         <MetaLine icon="compress" text={`Compacted${message.compacted_from ? ` · ${message.compacted_from} card${message.compacted_from === 1 ? "" : "s"}` : ""}`} />
         <Panel stock="card-alt" className="message-compact-record">
           <div className="message-text message-markdown">
-            <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[[rehypeKatex, { throwOnError: false }]]}>
-              {message.content}
-            </ReactMarkdown>
+            <Markdown text={message.content} />
           </div>
         </Panel>
       </Frame>
@@ -199,7 +195,8 @@ function AssistantMessage({ message, nodeId, onBranch, onRetry, streaming, markd
       (!page || citation.pages?.split("-")[0] === page)
     )?.[0];
   };
-  const content = deferred
+  // a streaming reply is parsed again as it grows, in the worker (../markdown.tsx), which skips to the latest text
+  const content = message.content
     .replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (markdown, label: string, href: string) => {
       const evidenceId = citationForLink(label, href);
       return evidenceId ? `[${label}](citation://${evidenceId})` : markdown;
@@ -298,10 +295,9 @@ function AssistantMessage({ message, nodeId, onBranch, onRetry, streaming, markd
         <Text role="status" size="s" hierarchy="tertiary" className="message-thinking" content="Pulling the thread" />
       ) : (
         <div className="message-text message-markdown" data-streaming={streaming || undefined}>
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm, remarkMath]}
-            rehypePlugins={[[rehypeKatex, { throwOnError: false }]]}
-            urlTransform={(url) => url}
+          <Markdown
+            text={content || "…"}
+            keepFor={streaming ? undefined : keepFor}
             components={{
               ...markdown,
               a: ({ href, children, ...props }) => {
@@ -336,7 +332,7 @@ function AssistantMessage({ message, nodeId, onBranch, onRetry, streaming, markd
                 );
               },
             }}
-          >{content || "…"}</ReactMarkdown>
+          />
         </div>
       )}
       {!streaming && (

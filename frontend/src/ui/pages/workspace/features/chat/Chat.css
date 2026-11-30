@@ -1315,3 +1315,10 @@
   padding-top: 0;
   border-top: none;
 }
+
+/* a message's text while its markdown is parsed (markdown.tsx): plain and faded, at about its final height */
+.message-markdown-pending {
+  margin: 0;
+  white-space: pre-wrap;
+  opacity: 0.5;
+}
