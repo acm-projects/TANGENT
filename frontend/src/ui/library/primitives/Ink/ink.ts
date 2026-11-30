@@ -358,6 +358,7 @@ export class InkSurface {
   private live: HTMLCanvasElement | null = null;
   private top = 0;
   private offset: number;
+  private drift = [0, 0]; // eased follow of a magnet's pull (--magnet-x/-y on an ancestor)
   private patterns: { tex: object; blotch: CanvasPattern | null; grain: CanvasPattern | null } | null = null;
   private w = 0;
   private dpr = 1;
@@ -483,6 +484,16 @@ export class InkSurface {
       ax += el.offsetLeft;
       ay += el.offsetTop;
     }
+    if (shared) {
+      // the noise leans a little after a magnet's pull, eased so it trails the pointer
+      const cs = getComputedStyle(this.canvas);
+      const tx = (parseFloat(cs.getPropertyValue("--magnet-x")) || 0) * NOISE_FOLLOW;
+      const ty = (parseFloat(cs.getPropertyValue("--magnet-y")) || 0) * NOISE_FOLLOW;
+      this.drift[0] += (tx - this.drift[0]) * 0.12;
+      this.drift[1] += (ty - this.drift[1]) * 0.12;
+      ax -= this.drift[0];
+      ay -= this.drift[1];
+    }
     for (const name of ["blotch", "grain"] as const) {
       const pattern = this.patterns[name];
       if (!pattern) continue;
@@ -522,6 +533,8 @@ export function inkSeconds(ms: number): number {
   if (lastReal === null || ms > lastReal) lastReal = ms;
   return clock;
 }
+
+const NOISE_FOLLOW = 0.6; // of the magnet's pull (px), so the ink shifts a few px toward the mouse
 
 /* ── one loop for every surface on screen ───────────────────────────────────────────────────── */
 
