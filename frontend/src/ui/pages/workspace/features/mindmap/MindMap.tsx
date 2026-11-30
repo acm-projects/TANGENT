@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactFlow, useReactFlow, type Viewport } from "@xyflow/react";
+import { ReactFlow, useReactFlow, type Edge, type Viewport } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -15,7 +15,7 @@ import { MapProject, Merge, MindMapNode, ReportMapError, StaggerPinIn } from "./
 import { mergeNodes, putCardBack } from "./nodeActions";
 import { fileNumber } from "@/ui/features/case-file/fileNumber";
 import { StringEdge } from "./components/StringEdge";
-import { toFlow } from "./toFlow";
+import { keepUnchanged, sameEdge, sameNode, toFlow, type MindMapFlowNode } from "./toFlow";
 import { useMindMap } from "./useMindMap";
 import "./MindMap.css";
 
@@ -206,7 +206,12 @@ export function MindMap({ slug, projectId, className }: MindMapProps) {
   // the plate's number: the first four digits of the project's id, upper-cased, stable per case
   const caseNumber = useTreeStore((s) => fileNumber(s.project?.id ?? ""));
   const cardCount = Object.keys(structure.nodesById).length;
-  const { nodes, edges } = useMemo(() => toFlow(structure), [structure]);
+  // picking a card changes only the cards whose state moved: the rest keep their objects, so they don't re-render
+  const [kept] = useState(() => ({ nodes: new Map<string, MindMapFlowNode>(), edges: new Map<string, Edge>() }));
+  const { nodes, edges } = useMemo(() => {
+    const flow = toFlow(structure);
+    return { nodes: keepUnchanged(flow.nodes, kept.nodes, sameNode), edges: keepUnchanged(flow.edges, kept.edges, sameEdge) };
+  }, [structure, kept]);
   const [stagger, setStagger] = useState(true);
   // the files uploaded to each card, clipped to it (MindMapNode) and shown on the message each came with (Chat)
   useEffect(() => void useUploadsStore.getState().load(projectId), [projectId]);

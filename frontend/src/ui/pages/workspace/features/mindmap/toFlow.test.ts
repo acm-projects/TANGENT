@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { NodeMeta } from "@/api/types";
 import { ROW_HEIGHT } from "@/store/layout";
-import { UNTITLED, toFlow, type StructureSlice } from "./toFlow";
+import { UNTITLED, keepUnchanged, sameEdge, sameNode, toFlow, type StructureSlice } from "./toFlow";
 
 const meta = (id: string, parent: string | null, fork: number, title: string | null = id): NodeMeta => ({
   id, tree_id: "t", project_id: "p", parent_id: parent, fork_index: fork, node_type: null,
@@ -113,5 +113,22 @@ describe("toFlow", () => {
     expect(at["m2"]!.y).toBeGreaterThan(at["x"]!.y);
     expect(edges.filter((edge) => edge.id.endsWith("m")).map((edge) => edge.id).sort()).toEqual(["a->m", "c->m"]);
     expect(edges.filter((edge) => edge.id.endsWith("m2")).map((edge) => edge.id).sort()).toEqual(["t->m2", "x->m2"]);
+  });
+});
+
+describe("keepUnchanged", () => {
+  it("keeps the objects of cards a pick didn't touch, so they don't re-render", () => {
+    const nodes = new Map(), edges = new Map();
+    const before = toFlow(slice("a"));
+    const first = { nodes: keepUnchanged(before.nodes, nodes, sameNode), edges: keepUnchanged(before.edges, edges, sameEdge) };
+    const after = toFlow(slice("c"));
+    const next = { nodes: keepUnchanged(after.nodes, nodes, sameNode), edges: keepUnchanged(after.edges, edges, sameEdge) };
+    const byId = <T extends { id: string }>(list: T[]) => Object.fromEntries(list.map((n) => [n.id, n]));
+    const [was, now] = [byId(first.nodes), byId(next.nodes)];
+    // a: selected -> default; b, c: onto the path; r stays on it
+    expect(now.r).toBe(was.r);
+    for (const id of ["a", "b", "c"]) expect(now[id]).not.toBe(was[id]);
+    // r->a leaves the path, r->b and b->c join it: every edge changed here, so none is kept
+    expect(byId(next.edges)["r->a"]).not.toBe(byId(first.edges)["r->a"]);
   });
 });
