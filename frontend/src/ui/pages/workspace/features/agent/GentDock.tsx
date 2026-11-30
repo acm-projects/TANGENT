@@ -289,7 +289,7 @@ function NowLine({ status }: { status: string }) {
 /** Magnetic pull: while `on`, a mouse within MAGNET_RANGE px of the element's edge tugs it toward the pointer (up to
  * MAGNET_PULL px), harder the closer it gets; it springs back when the pointer goes. Written as CSS custom properties
  * (--magnet-x/-y, read by GentDock.css), so React doesn't re-render per pointer move. Mice only; none with reduced motion. */
-const MAGNET_RANGE = 180;
+const MAGNET_RANGE = 120;
 const MAGNET_PULL = 14;
 const MAGNET_STRETCH = 0.12; // at most 12% longer along the pull
 
