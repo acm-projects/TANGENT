@@ -417,9 +417,10 @@
   display: none;
 }
 
-/* with the send button at its end, the pill's right padding matches its top and bottom, so the circle sits
- * concentric in the rounded end */
-.gent-dock[data-mode="pill"] .gent-dock-bar:has(.gent-send) {
+/* with the send button at its end, the bar's right padding matches its top and bottom, so the circle sits
+ * concentric in the pill's rounded end, and as far from the open chat's edges as his socket is on the left */
+.gent-dock[data-mode="pill"] .gent-dock-bar:has(.gent-send),
+.gent-dock[data-mode="chat"] .gent-dock-bar:has(.gent-send) {
   padding-right: 0.3125rem;
 }
 
