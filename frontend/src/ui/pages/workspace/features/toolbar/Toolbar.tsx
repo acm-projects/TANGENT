@@ -78,14 +78,10 @@ export function Toolbar({ slug, projectId, className }: ToolbarProps) {
             key={open}
             className="toolbar-slot"
             data-panel={open}
-            // Search and Sources are a sheet of paper that slides out from under the rail; Share and Settings pop in
-            {...(open === "search" || open === "sources"
-              ? { initial: { x: "-100%" }, animate: { x: 0, transition: spring.pin }, exit: { x: "-100%", transition: spring.lift } }
-              : {
-                  initial: { opacity: 0, x: -40, scale: 0.85, rotate: -3 },
-                  animate: { opacity: 1, x: 0, scale: 1, rotate: 0, transition: spring.pin },
-                  exit: { opacity: 0, x: -32, scale: 0.9, rotate: -2, transition: spring.lift },
-                })}
+            // a sheet of paper that slides out from under the rail
+            initial={{ x: "-100%" }}
+            animate={{ x: 0, transition: spring.pin }}
+            exit={{ x: "-100%", transition: spring.lift }}
           >
             {open === "search" && <SearchPanel projectId={projectId} onClose={() => setOpen(null)} />}
             {open === "sources" && <SourcesPanel projectId={projectId} onClose={() => setOpen(null)} />}
