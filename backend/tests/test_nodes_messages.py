@@ -731,3 +731,10 @@ def test_a_live_debates_card_takes_no_messages(client, monkeypatch):
     r = client.post(f"/nodes/{NODE}/messages", json={"content": "hello"})
     assert r.status_code == 409 and "still in court" in r.json()["detail"]
     assert client.persisted == []
+
+
+def test_clean_title():
+    assert nodes_router.clean_title('Title: "Mongol Army Strengths."\nmore') == "Mongol Army Strengths"
+    assert nodes_router.clean_title("\n  **Horse Archers**  ") == "Horse Archers"
+    assert nodes_router.clean_title("  \n") is None
+    assert len(nodes_router.clean_title("x" * 200)) == nodes_router.TITLE_CHARS

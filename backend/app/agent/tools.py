@@ -10,10 +10,12 @@ as the invoking user (RLS identity + branch scope). The first write on a project
 exactly like their first chat message, and the run carries on in the copy."""
 
 import asyncio
+import difflib
 import importlib
 import json
 import logging
 import re
+import contextlib
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
@@ -27,8 +29,10 @@ from app import database
 from app.context.schemas import TAG_COLORS
 from app.papers import service as paper_service
 from app import questions as qmod
+from app.agent import scopes
 from app.branch_scope import visible_to
 from app.core.openrouter import DEFAULT_MODEL_ID, get_model_or_400
+from app.core.utils import generate_slug
 from app.models import Node, NodeMergeSource, Project, User
 from app.project_forking import build_fork_info, get_write_target
 from app.routers import nodes_router
@@ -41,6 +45,7 @@ SUMMARY_CHARS = 120
 ASK_PREVIEW = 600
 ASK_CONCURRENCY = 4  # node answers running at once per run; more queue
 WAIT_SECONDS = 300
+WAIT_GATHER = 20  # seconds wait() keeps listening after the first arrival, while other answers are still coming
 MAX_SEARCH = 20
 MAX_TITLE = 200
 MAX_MERGE = 8  # labels flatten() renders (a-h)
@@ -90,6 +95,10 @@ class Run:
     briefed: set = field(default_factory=set)  # cards whose question carried run.told: the cards under them have it
     asking_user: Optional[dict] = None  # his questions on the dock right now: {id, questions}, until answered
     recorder: Any = None  # thread.Recorder: stores the run's events and fans them out to every listener
+    handles: dict = field(default_factory=dict)  # card id -> the name Gent knows it by (fixed for the run; see label)
+    retired: dict = field(default_factory=dict)  # a placeholder name a card had before it was titled -> its id
+    scope: str = "research"  # what kind of task this is (app/agent/scopes.py), set by his first move
+    scoped: bool = False  # set_scope has been called (before it, the scope is the research default)
 
     def post(self, update: dict) -> None:
         self.updates.append(update)
@@ -101,30 +110,30 @@ def _tool(name: str, description: str, properties: dict | None = None, required:
             "parameters": {"type": "object", "properties": properties or {}, "required": required or []}}}
 
 
-_WHERE = {"type": "string", "description": 'A node address like "1.2.1" or "J1", a node id, ".." or "/"'}
+_WHERE = {"type": "string", "description": 'A card name like "horse-archer-tactics", or ".", ".." or "/"'}
 _NOTE = {"type": "string", "description": 'A Field Notes item id like "n3"'}
 
 GENT_TOOLS = [
-    _tool("cd", 'Move to a node: an address ("1.2", "J1"), a node id, ".." for the parent or "/" for the root. A merged card (J1) is a branch of every card it merges, like a symlink: it shows in the ls of each of them, and ".." from it goes back to the one you came from.',
+    _tool("cd", 'Move to a card: its name ("horse-archer-tactics"), ".." for the parent or "/" for the root. A merged card is a branch of every card it merges, like a symlink: it shows in the ls of each of them, and ".." from it goes back to the one you came from.',
           {"to": _WHERE}, ["to"]),
-    _tool("ls", "List the branches of the node you are on, with their addresses, sizes and a one-line summary."),
+    _tool("ls", "List the branches of the card you are on, with their names, sizes and a one-line summary."),
     _tool("cat", f"Read one card's conversation: the card you are on, or `card` (you move there). "
                  f"Paged at {PAGE_CHARS} characters.",
           {"card": {**_WHERE, "description": 'The card to read (default ".", where you are)'},
            "page": {"type": "integer", "description": "Page number, from 1 (default 1)"}}),
     _tool("tree", "The whole tree at a glance (or one branch of it): every card as an indented outline with its "
-                  "address, title and state (answered, empty, answering, a question, its ending stamp, its colour tag, what a merge "
+                  "name, title and state (answered, empty, answering, a question, its ending stamp, its colour tag, what a merge "
                   "joins). Use it before deciding where to dig next and "
                   "before you conclude, so no branch is forgotten. Does not move you.",
           {"under": {**_WHERE, "description": 'Only this branch (default "/", the whole tree)'}}),
     _tool("search", "Find nodes anywhere in the tree whose title, summary or messages contain the text. "
-                    "Returns each node's address and a short snippet around the match. Does not move you.",
+                    "Returns each card's name and a short snippet around the match. Does not move you.",
           {"query": {"type": "string", "description": "Text to look for (case-insensitive)"},
            "limit": {"type": "integer", "description": f"1-{MAX_SEARCH} (default 8)"}}, ["query"]),
     _tool("ask", "Ask a card a question (you move to it). It must be a leaf (no branches). That card's model "
                  "researches it (papers, the user's sources, the web) and saves its answer there. It runs in the "
                  "background: carry on, and the answer comes to you as an update (or wait() for it).",
-          {"card": {**_WHERE, "description": "The card to ask: its address, or \".\" for where you are"},
+          {"card": {**_WHERE, "description": "The card to ask: its name, or \".\" for where you are"},
            "question": {"type": "string"}}, ["card", "question"]),
     _tool("wait", "Wait until something arrives: a node's answer, a message from the user, the user's answer to a "
                   "question card, or any of them. Returns what arrived, or nothing after the timeout (waiting for "
@@ -137,12 +146,12 @@ GENT_TOOLS = [
     _tool("bulk_ask", "Open one new branch per question under a card and ask each its question; the answers come in "
                       "the background, in parallel. Use it when a line of inquiry splits into angles, sub-questions or "
                       "options. You end on the card they branch from.",
-          {"under": {**_WHERE, "description": "The card to branch under: its address, or \".\" for where you are"},
+          {"under": {**_WHERE, "description": "The card to branch under: its name, or \".\" for where you are"},
            "questions": {"type": "array", "items": {"type": "object", "properties": {
               "question": {"type": "string"}, "title": {"type": "string"}}, "required": ["question"]}}},
           ["under", "questions"]),
     _tool("merge", f"Merge 2-{MAX_MERGE} leaf nodes into a new node and move into it; then ask it to synthesise them.",
-          {"nodes": {"type": "array", "items": {"type": "string"}, "description": "Addresses or ids of leaves"},
+          {"nodes": {"type": "array", "items": {"type": "string"}, "description": "The leaves' names"},
            "title": {"type": "string", "description": "Optional title"}}, ["nodes"]),
     _tool("rm", "Permanently delete a node and every branch below it. The root can't be deleted. Deleting cards that "
                 "hold answers throws research away: you are asked to confirm first.",
@@ -170,7 +179,7 @@ GENT_TOOLS = [
                         "one a card mentioned without keeping it.",
           {"paper": {"type": "string", "description": "The paper id, e.g. 'p12' (or a DOI / arXiv id)"}}, ["paper"]),
     _tool("selected", "Which card the user has selected on the map right now (it changes as they click around): its "
-                      "address, title and branches. Use it when the user says 'this card', 'here' or 'the selected one'. "
+                      "name, title and branches. Use it when the user says 'this card', 'here' or 'the selected one'. "
                       "It doesn't move you."),
     _tool("think", "Turn on deeper reasoning for your next move only. Prefer 'quick'; use 'deep' only for real "
                    "planning forks: how to split a task, or whether the evidence settles it.",
@@ -196,6 +205,7 @@ GENT_TOOLS = [
            "answer": {"type": "array", "items": {"type": "string"},
                       "description": "The option label(s) you pick, or your own words"}},
           ["card", "answer"]),
+    scopes.SET_SCOPE,
 ]
 
 NOTE_TOOLS = {"todo_add", "todo_tick", "todo_edit", "todo_delete", "get_todo"}
@@ -213,9 +223,11 @@ class Snapshot:
     children: dict[Optional[UUID], list[UUID]]  # by parent_id, in sibling order; merges included
     sources: dict[UUID, list[UUID]]  # merge node -> its source leaves
     merged_into: dict[UUID, list[UUID]]
-    address: dict[UUID, str]
+    address: dict[UUID, str]  # what Gent calls each card: its exhibit number until label() gives it a name
     by_address: dict[str, UUID]
     root: Optional[UUID]
+    exhibit: dict[UUID, str] = field(default_factory=dict)  # the numbers the map shows (1.2, J1)
+    by_exhibit: dict[str, UUID] = field(default_factory=dict)
 
 
 _TREE_SQL = text("""
@@ -280,8 +292,65 @@ def build_snapshot(rows: dict, links) -> Snapshot:
             if merge not in children.setdefault(source, []):
                 children[source].append(merge)
     roots = [r for r in children.get(None, []) if r not in sources]
-    return Snapshot(rows, children, sources, merged_into, address, {v: k for k, v in address.items()},
-                    roots[0] if roots else None)
+    by_address = {v: k for k, v in address.items()}
+    return Snapshot(rows, children, sources, merged_into, address, by_address, roots[0] if roots else None,
+                    dict(address), dict(by_address))
+
+
+HANDLE_WORDS = 4
+STOPWORDS = {"a", "an", "the", "of", "and", "or", "in", "on", "at", "to", "for", "by", "with", "from", "vs", "versus",
+             "is", "are", "was", "were", "be", "how", "what", "why", "who", "which", "when", "where", "does", "do", "did",
+             "its", "it", "their", "his", "her", "this", "that", "these", "those", "as", "into", "about"}
+PLACEHOLDER = "-new"  # an untitled card's name until the naming model titles it
+
+
+def _slug(title: str) -> str:
+    words = [w for w in generate_slug(title).split("-") if w and w not in STOPWORDS]
+    return "-".join(words[:HANDLE_WORDS])
+
+
+def label(run: "Run", snap: Snapshot) -> Snapshot:
+    """Name every card for Gent, in place: a kebab name from its title ("horse-archer-tactics"), "root" for the root,
+    "{parent}-new" while untitled. A name is fixed for the run, so deleting or renaming a card never shifts another's
+    (exhibit numbers renumber siblings); a placeholder is swapped once the card is titled, and the old one still
+    resolves. New names go to the client (`handles`), so it can link them. The exhibit numbers stay on snap.exhibit.
+    shortcut: names are derived per run, not stored; persist a nodes.handle column if cross-run references break."""
+    taken = set(run.handles.values()) | set(run.retired)
+    new: dict = {}
+    order, seen, todo = [], set(), [snap.root] if snap.root else []
+    todo += [r for r in snap.children.get(None, []) if r != snap.root]
+    while todo:  # parents first: an untitled card's name is built from its parent's
+        n = todo.pop(0)
+        if n in seen or n not in snap.rows:
+            continue
+        seen.add(n)
+        order.append(n)
+        todo += snap.children.get(n, [])
+    for n in order:
+        have, title = run.handles.get(n), snap.rows[n].title
+        if have and not (have.endswith(PLACEHOLDER) and title):
+            continue
+        if n == snap.root:
+            base = "root"
+        elif title:
+            base = _slug(title) or "card"
+        else:
+            parent = run.handles.get(snap.rows[n].parent_id) or "card"
+            base = parent.removesuffix(PLACEHOLDER) + PLACEHOLDER
+        name, i = base, 1
+        while name in taken:
+            i += 1
+            name = f"{base}-{i}"
+        if have:
+            run.retired[have] = n
+        run.handles[n] = name
+        taken.add(name)
+        new[name] = str(n)
+    snap.address = {n: run.handles[n] for n in snap.rows if n in run.handles}
+    snap.by_address = {h: n for n, h in snap.address.items()}
+    if new:
+        run.emit("handles", {"handles": new})
+    return snap
 
 
 @asynccontextmanager
@@ -318,9 +387,14 @@ def waiting_questions(snap: Snapshot) -> list[str]:
 
 
 def _resolve(snap: Snapshot, run: Run, where) -> UUID:
-    """An address, id, ".", ".." or "/" -> a node id the user can see; anything else is 'not found'."""
-    where = str(where or ".").strip()
-    if where == ".":
+    """A card name, ".", ".." or "/" (or what the user may say: "root", an exhibit number like 1.2 or J1, an id)
+    -> a card id the user can see; anything else is 'not found', with the nearest names."""
+    where = str(where or ".").strip().strip("`")
+    if where in snap.by_address:
+        node = snap.by_address[where]
+    elif where in run.retired:
+        node = run.retired[where]
+    elif where == ".":
         node = run.cwd
     elif where == "/":
         node = snap.root
@@ -330,15 +404,19 @@ def _resolve(snap: Snapshot, run: Run, where) -> UUID:
             node = run.came_from
         if node is None:
             raise HTTPException(404, "You are at the root; there is no parent")
-    elif where in snap.by_address:
-        node = snap.by_address[where]
+    elif where == "root":
+        node = snap.root
+    elif where in snap.by_exhibit:
+        node = snap.by_exhibit[where]
     else:
         try:
             node = UUID(where)
         except ValueError:
-            raise HTTPException(404, f"No node at {where!r}; use ls or search to find its address") from None
+            node = None
     if node not in snap.rows:
-        raise HTTPException(404, f"No node at {where!r}; use ls or search to find its address")
+        near = difflib.get_close_matches(where.lower(), list(snap.by_address), n=3, cutoff=0.5)
+        hint = f"; did you mean {' or '.join(near)}?" if near else "; use tree() or search() to find its name"
+        raise HTTPException(404, f"No card {where!r}{hint}")
     return node
 
 
@@ -356,7 +434,7 @@ def _model_for(snap: Snapshot, node_id: UUID) -> str:
 
 async def _here(run: Run) -> tuple[Snapshot, UUID]:
     async with _session(run.user_id) as db:
-        snap = await snapshot(db, run.project_id, run.user_id)
+        snap = label(run, await snapshot(db, run.project_id, run.user_id))
     if run.cwd not in snap.rows:  # deleted under us (by the user, say): fall back to the root
         run.cwd = snap.root
         run.emit("cwd", _ref(snap, run.cwd))
@@ -525,6 +603,8 @@ async def search(run: Run, query, limit=8) -> dict:
     pattern = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     async with _session(run.user_id) as db:
         snap = await snapshot(db, run.project_id, run.user_id)
+        if run.model:  # Gent's search names cards his way; the user's keeps exhibit numbers
+            label(run, snap)
         rows = [r for r in (await db.execute(_SEARCH_SQL, {"pid": run.project_id, "pat": pattern})).all()
                 if r.id in snap.rows][:limit]
     return {"results": [{**_ref(snap, r.id), "snippet": _excerpt(query, r.title, r.summary, r.body)} for r in rows]}
@@ -614,7 +694,7 @@ async def ask(run: Run, question, card=None) -> dict:
     question = _question(question)
     await _writable(run)
     if card in (None, ""):
-        return {"error": "Name the card you are asking: ask(card, question), with its address (or \".\" for here)."}
+        return {"error": "Name the card you are asking: ask(card, question), with its name (or \".\" for here)."}
     snap, _ = await _here(run)
     _arrive(run, snap, _resolve(snap, run, card))
     snap, here = await _here(run)
@@ -631,6 +711,11 @@ async def ask(run: Run, question, card=None) -> dict:
                          "told you (ask_user() them first if you don't know)."}
     if getattr(snap.rows[here], "gent_asks", 0):  # it already holds one of his answers (the user's own don't count)
         return {"error": SAME_CARD.format(at=snap.address[here])}
+    if snap.rows[here].title is None:
+        # named before he asks, so the card never reaches his context (or the map's next read) untitled
+        if await nodes_router.name_node(run.user_id, here, question):
+            run.emit("tree", {})
+            snap, here = await _here(run)
     _start_ask(run, here, snap.address[here], _briefed(run, snap, here, question), _model_for(snap, here))
     run.asked.add(here)
     out = {"cwd": _ref(snap, here), "asking": True,
@@ -665,7 +750,13 @@ async def wait(run: Run, timeout=WAIT_SECONDS, **kind) -> dict:
         except asyncio.TimeoutError:
             return {"updates": [], "still_answering": list(run.asking.values()),
                     "message": f"Nothing arrived in {timeout} seconds."}
-    got = [u for u in run.updates if matches(u)]
+    # answers asked together land close together: gather the ones just behind, so he isn't woken once per card
+    gather = loop.time() + WAIT_GATHER
+    while want in ("answer", "any") and run.asking and (left := gather - loop.time()) > 0:
+        run.arrived.clear()
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(run.arrived.wait(), left)
+    got =[u for u in run.updates if matches(u)]
     run.updates[:] = [u for u in run.updates if not matches(u)]
     if any(u["kind"] == "question" for u in got):
         await _name_cards(run, got)
@@ -1008,9 +1099,31 @@ async def get_todo(run: Run) -> dict:
     return {"notes": print_notes(run.notes)}
 
 
+async def set_scope(run: Run, kind=None, goal=None, target=None) -> dict:
+    """What kind of task this is (app/agent/scopes.py): it sets his tools, nudges and moves from his next turn. An
+    expand moves him to the card it expands, and that card becomes where the task started."""
+    if kind not in scopes.ORDER:
+        return {"error": f"kind must be one of: {', '.join(scopes.ORDER)}"}
+    if scopes.ORDER.index(kind) < scopes.ORDER.index(run.scope) and run.scoped:
+        return {"error": f"This task is already {run.scope}; a scope can be widened, not narrowed."}
+    run.scope, run.scoped = kind, True
+    out: dict = {"scope": kind, "goal": goal, "moves": scopes.SCOPES[kind].max_moves}
+    if kind == "expand" and target:
+        snap, _ = await _here(run)
+        try:
+            node = _resolve(snap, run, target)
+        except HTTPException as exc:  # a title instead of a name: try it as one
+            node = snap.by_address.get(_slug(str(target)))
+            if node is None:
+                return {**out, "error": f"{exc.detail} The scope is set; cd to the card you expand."}
+        run.home = node
+        out.update(_arrive(run, snap, node))
+    return out
+
+
 _HANDLERS = {f.__name__: f for f in (cd, ls, cat, tree, search, ask, wait, branch, merge, rm, compact, tag,
                                      selected, sources, search_sources, add_source,
-                                     think,
+                                     think, set_scope,
                                      todo_add, todo_tick, todo_edit, todo_delete, get_todo, ask_user, answer_question)}
 
 
@@ -1018,7 +1131,7 @@ _HANDLERS = {f.__name__: f for f in (cd, ls, cat, tree, search, ask, wait, branc
 
 def _bulk_ask(questions, under=None) -> list[tuple[str, dict]]:
     if under in (None, ""):
-        raise HTTPException(400, "Name the card to branch under: bulk_ask(under, questions), with its address")
+        raise HTTPException(400, "Name the card to branch under: bulk_ask(under, questions), with its name")
     if not isinstance(questions, list) or not questions:
         raise HTTPException(400, "questions must list at least one {question, title?}")
     steps = [("cd", {"to": under})]
@@ -1097,7 +1210,11 @@ async def call_tool(run: Run, name: str, args, on_step=None) -> dict:
     if not isinstance(args, dict):
         return {"error": "Tool arguments must be a JSON object"}
     args = {k: _unpacked(v) for k, v in args.items()}
-    if name in NEEDS_PLAN and tools_open(run) == 0:
+    scope = scopes.SCOPES[run.scope]
+    if scope.tools and name not in scope.tools:
+        return {"error": f"{name} isn't part of this task ({run.scope}). If the task needs it, widen it with "
+                         "set_scope first."}
+    if scope.plan_first and name in NEEDS_PLAN and tools_open(run) == 0:
         return {"error": PLAN_FIRST}
     try:
         if handler is None:

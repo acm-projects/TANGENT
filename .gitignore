@@ -22,3 +22,6 @@ __pycache__/
 backend/evals/data/scifact*
 *.zip
 .playwright-mcp/
+
+# Gent eval runs (backend/tests/eval_gent.py)
+eval-results.jsonl

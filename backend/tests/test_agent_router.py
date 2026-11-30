@@ -1,5 +1,7 @@
 """POST /projects/:id/gent with the model, the tree and the database faked (runs in CI, no secrets)."""
 import asyncio
+import dataclasses
+import functools
 import json
 import os
 import uuid
@@ -15,7 +17,7 @@ os.environ.update({k: _dummies[k] for k in _added})
 
 from fastapi.testclient import TestClient
 
-from app.agent import nudges
+from app.agent import nudges, scopes
 from app.agent import router as gent_router
 from app.agent import tools
 from app.auth import get_current_user
@@ -62,12 +64,13 @@ def gent(monkeypatch):
         yield NoDb()
 
     async def fake_stream(messages, model, transport=None, tools=None, tool_choice=None, reasoning=None):
-        requests.append({"messages": [dict(m) for m in messages], "reasoning": reasoning, "tool_choice": tool_choice})
+        requests.append({"messages": [dict(m) for m in messages], "reasoning": reasoning, "tool_choice": tool_choice,
+                         "tools": [t["function"]["name"] for t in tools or []]})
         for event in script.pop(0):
             yield event
 
     async def fake_call(run, name, args, on_step=None):
-        if name in tools.NOTE_TOOLS or name == "think":
+        if name in tools.NOTE_TOOLS or name in ("think", "set_scope"):
             return await real_call(run, name, args)
         ran.append((name, args))
         if name == "cat":
@@ -91,6 +94,8 @@ def gent(monkeypatch):
     monkeypatch.setattr(tools, "call_tool", fake_call)
     monkeypatch.setattr(tools, "_session", session)
     monkeypatch.setattr(tools, "snapshot", snapshot)
+    # these tests script his moves from the first: the scope is taken as picked (research); the pick has its own test
+    monkeypatch.setattr(tools, "Run", functools.partial(tools.Run, scoped=True))
     with TestClient(app) as c:
         def post(content="Research long context", **extra):
             r = c.post(f"/projects/{PROJECT}/gent",
@@ -109,7 +114,7 @@ def test_plans_works_and_reports(gent):
     ]
     out = gent.post(active_node_id=None)
     kinds = [e for e, _ in out.events]
-    assert kinds[:2] == ["cwd", "notes"] and kinds[-2:] == ["reply", "done"]
+    assert kinds[:3] == ["handles", "cwd", "notes"] and kinds[-2:] == ["reply", "done"]
     assert ("reply", {"turn": 4, "text": "Answers are in 1.3 and 1.4."}) in out.events
     assert [name for name, _ in gent.ran] == ["ls", "bulk_ask"]
     notes = [d for e, d in out.events if e == "notes"][-1]["notes"]
@@ -119,7 +124,7 @@ def test_plans_works_and_reports(gent):
     notes_text = "".join(d["text"] for e, d in out.events if e == "note")
     assert notes_text == "Plan first.Look around.Answers are in 1.3 and 1.4."  # the last turn's is the reply
     system = gent.requests[1]["messages"][0]["content"]
-    assert "You are at: 1 R" in system and "n1 [ ] Map the tree   (current)" in system
+    assert "You are at: root (R)" in system and "n1 [ ] Map the tree   (current)" in system
 
 
 def test_open_tasks_are_sent_back_three_times_then_he_may_stop(gent):
@@ -358,8 +363,7 @@ def test_splitting_the_question_again_at_the_top_is_nudged_in_the_result(gent):
 
 
 def test_out_of_moves_he_wraps_up_then_must_reply(gent, monkeypatch):
-    monkeypatch.setattr(gent_router, "MAX_MOVES", 3)
-    monkeypatch.setattr(gent_router, "WRAP_UP_AT", 2)
+    monkeypatch.setitem(scopes.SCOPES, "research", dataclasses.replace(scopes.SCOPES["research"], max_moves=3))
     gent.script += [[calls(call(str(i), "ls", {}))] for i in range(3)]
     gent.script += [[{"text": "Found 1.1; 1.2 is still open."}, calls(call("9", "ls", {}))]]  # tries once more
     out = gent.post()
@@ -368,3 +372,18 @@ def test_out_of_moves_he_wraps_up_then_must_reply(gent, monkeypatch):
     assert gent.requests[-1]["tool_choice"] == "none" and gent.requests[0]["tool_choice"] is None
     assert ("reply", {"turn": 4, "text": "Found 1.1; 1.2 is still open."}) in out.events
     assert len(gent.ran) == 3  # the call he tried after running out was never made
+
+
+def test_his_first_move_picks_the_scope_which_sets_his_tools_and_prompt(gent, monkeypatch):
+    monkeypatch.setattr(tools, "Run", functools.partial(tools.Run, scoped=False))
+    gent.script += [
+        [calls(call("1", "set_scope", {"kind": "edit", "goal": "delete the empty cards"}))],
+        [calls(call("2", "tree", {}))],
+        [{"text": "Deleted `b`."}],
+    ]
+    out = gent.post("delete all empty cards")
+    first, second = gent.requests[0], gent.requests[1]
+    assert first["tools"] == ["set_scope"] and first["tool_choice"]["function"]["name"] == "set_scope"
+    assert "bulk_ask" not in second["tools"] and "rm" in second["tools"] and second["tool_choice"] is None
+    assert "This task changes the tree itself" in second["messages"][0]["content"]
+    assert ("reply", {"turn": 3, "text": "Deleted `b`."}) in out.events

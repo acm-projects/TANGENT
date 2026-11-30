@@ -14,7 +14,7 @@ from where he started (`after_move`, BACK_UP)."""
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
-from app.agent import tools
+from app.agent import scopes, tools
 
 CHECK_IN_EVERY = 6  # moves without touching the Field Notes before Gent is asked to update them
 DEPTH_EVERY = 2  # layers below the start card between depth reminders
@@ -53,22 +53,29 @@ STILL_ASKING = "{nodes} are still answering. wait() for them if you need their a
 BACK_UP = ("You already split this question once, and {at} is where you started or above it. Go deeper instead: "
            "bulk_ask under the branch whose answer raised the question, so the story grows a layer.")
 TOO_LONG = (
-    "That is too long for the chat. Put research in the tree (ask a node), then reply in at most three sentences "
-    "naming the nodes' addresses."
+    "That is too long for the chat. Put research in the tree (ask a card), then reply in at most three sentences "
+    "naming the cards."
 )
 
 
 def layers(address: Optional[str]) -> int:
-    """How deep an address is: "1" is 1, "1.2.3" is 3, a merge "J1.2" is 2."""
+    """How deep an exhibit number is: "1" is 1, "1.2.3" is 3, a merge "J1.2" is 2."""
     return address.count(".") + 1 if address else 0
+
+
+def _below(snap: tools.Snapshot, card, start) -> int:
+    """Layers between the start card and a card (by their exhibit numbers; 0 when either is unknown)."""
+    at, top = snap.exhibit.get(card), snap.exhibit.get(start)
+    return layers(at) - layers(top) if at and top else 0
 
 
 @dataclass
 class Nudges:
     """What the rules remember across one run."""
-    start: str = "1"  # the address the task started at
+    start: object = None  # the card the task started at (an expand: the card it expands)
     moves: int = 0  # tool calls since Gent last changed his Field Notes
     deepest: int = 0  # layers below the start reached by a card Gent made this run
+    min_generations: int = MIN_GENERATIONS  # how deep his questions must go before he may finish (per scope)
     depth_told: int = 0  # the layer count last reminded about
     said: dict = field(default_factory=dict)  # finish nudge -> times sent this run
     fanned: bool = False  # he has branched once this run (the first split of the question)
@@ -79,24 +86,24 @@ class Nudges:
             self.moves = 0
         elif name not in ("think", "wait", "get_todo"):
             self.moves += 1
-        if "error" in result:
-            return
-        made = [(result.get("cwd") or {}).get("address")] if name in ("branch", "merge") else result.get("asking") or []
-        for address in made if isinstance(made, list) else []:
-            if address:
-                self.deepest = max(self.deepest, layers(address) - layers(self.start))
 
 
-def after_move(n: Nudges, name: str, result: dict) -> Optional[tuple[str, str]]:
-    """After a branch or bulk_ask: once the question has been split, splitting again on the start card or above it
-    is going back to the top instead of down into the story."""
+def after_move(n: Nudges, name: str, result: dict, snap: tools.Snapshot) -> Optional[tuple[str, str]]:
+    """After a branch or bulk_ask (`snap`: the tree after it): once the question has been split, splitting again on
+    the start card or above it is going back to the top instead of down into the story."""
     if name not in ("branch", "bulk_ask") or "error" in result:
         return None
-    at = (result.get("cwd") or {}).get("address") or ""
-    parent = at.rsplit(".", 1)[0] if name == "branch" else at  # branch moved him into the new card
-    upward = parent == n.start or n.start.startswith(parent + ".")
+    said = str((result.get("cwd") or {}).get("id"))
+    at = next((c for c in snap.rows if str(c) == said), None)
+    parent = snap.rows[at].parent_id if name == "branch" and at in snap.rows else at  # branch moved him into it
+    cur, upward = n.start, False
+    while cur in snap.rows:
+        if cur == parent:
+            upward = True
+            break
+        cur = snap.rows[cur].parent_id
     first, n.fanned = not n.fanned, True
-    return ("back_up", BACK_UP.format(at=parent)) if upward and not first else None
+    return ("back_up", BACK_UP.format(at=snap.address.get(parent, "that card"))) if upward and not first else None
 
 
 # --- before a turn -----------------------------------------------------------------------------------------------
@@ -135,7 +142,7 @@ def _too_shallow(run: tools.Run, n: Nudges) -> Optional[tuple[int, list[str]]]:
 
     gens = {c: _generation(run, rows, c) for c in answered}
     deepest = max(gens.values())
-    if deepest >= MIN_GENERATIONS:
+    if deepest >= n.min_generations:
         return None
     return deepest, sorted(n.snap.address.get(c, "?") for c, g in gens.items() if g == deepest)
 
@@ -157,12 +164,15 @@ def check_in(run: tools.Run, n: Nudges) -> Optional[str]:
 
 
 def depth(run: tools.Run, n: Nudges) -> Optional[str]:
+    if n.snap is not None:
+        n.deepest = max([n.deepest, *(_below(n.snap, c, n.start) for c in run.asked | run.opened if c in n.snap.rows)])
+    start = n.snap.address.get(n.start, "the start") if n.snap is not None else "the start"
     if n.deepest >= DEPTH_LIMIT and n.deepest > n.depth_told:
         n.depth_told = n.deepest
-        return DEPTH_STOP.format(layers=n.deepest, start=n.start)
+        return DEPTH_STOP.format(layers=n.deepest, start=start)
     if n.deepest >= n.depth_told + DEPTH_EVERY:
         n.depth_told = n.deepest - n.deepest % DEPTH_EVERY
-        return DEPTH.format(layers=n.deepest, start=n.start)
+        return DEPTH.format(layers=n.deepest, start=start)
     return None
 
 
@@ -200,7 +210,7 @@ def unasked_merge(run: tools.Run, n: Nudges, reply: str) -> Optional[str]:
 
 def shallow_finish(run: tools.Run, n: Nudges, reply: str) -> Optional[str]:
     found = _too_shallow(run, n)
-    return SHALLOW_FINISH.format(gens=found[0], cards=", ".join(found[1][:8]), need=MIN_GENERATIONS) if found else None
+    return SHALLOW_FINISH.format(gens=found[0], cards=", ".join(found[1][:8]), need=n.min_generations) if found else None
 
 
 def too_long(run: tools.Run, n: Nudges, reply: str) -> Optional[str]:
@@ -214,15 +224,17 @@ TIMES = {"open_notes": OPEN_NOTES_TIMES, "awaiting_user": AWAITING_USER_TIMES}  
 
 
 def before_turn(run: tools.Run, n: Nudges) -> list[tuple[str, str]]:
-    """(rule name, message) for every rule that applies now."""
-    return [(rule.__name__, text) for rule in BEFORE_TURN if (text := rule(run, n))]
+    """(rule name, message) for every rule of this task's scope that applies now."""
+    allowed = scopes.SCOPES[run.scope].before
+    return [(rule.__name__, text) for rule in BEFORE_TURN if rule.__name__ in allowed and (text := rule(run, n))]
 
 
 def at_finish(run: tools.Run, n: Nudges, reply: str) -> Optional[tuple[str, str]]:
     """The first finish rule that applies and hasn't used up its turns, or None: Gent may stop."""
+    allowed = scopes.SCOPES[run.scope].finish
     for rule in AT_FINISH:
         name = rule.__name__
-        if n.said.get(name, 0) < TIMES.get(name, 1) and (text := rule(run, n, reply)):
+        if name in allowed and n.said.get(name, 0) < TIMES.get(name, 1) and (text := rule(run, n, reply)):
             n.said[name] = n.said.get(name, 0) + 1
             return name, text
     return None

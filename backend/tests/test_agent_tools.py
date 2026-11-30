@@ -569,3 +569,67 @@ def test_tree_outlines_every_card_with_its_state(gent):
     assert "    J1 M [empty, merges 1.1 + 1.3]" in lines and out["tree"].count("J1") == 1  # listed once
     assert out["cards"] == 6
     assert gent.call("tree", under="1.2")["tree"].split("\n")[0] == "1.2 B [empty]"
+
+
+# --- card names (label) and scopes ----------------------------------------------------------------------------------
+
+def named(run, *nodes) -> tools.Snapshot:
+    return tools.label(run, tree(*nodes))
+
+
+def bare_run(**extra):
+    events = []
+    run = tools.Run(project_id=uuid.uuid4(), user_id=uuid.uuid4(), model="m", cwd="r", owner=True,
+                    emit=lambda e, d: events.append((e, d)), **extra)
+    return run, events
+
+
+def test_cards_are_named_from_their_titles_and_the_names_never_shift():
+    run, events = bare_run()
+    cards = [N("r", None, 0, title="Genghis Khan"), N("a", "r", 1, title="The Mongol Army's Strengths"),
+             N("b", "r", 2, title="Mongol Army Strengths"), N("c", "r", 3, title=None)]
+    snap = named(run, *cards)
+    assert snap.address == {"r": "root", "a": "mongol-army-s-strengths", "b": "mongol-army-strengths",
+                            "c": "root-new"}
+    assert events == [("handles", {"handles": {v: k for k, v in snap.address.items()}})]
+    # the first card goes: exhibit numbers renumber its siblings, names don't, and a gone card's name isn't reused
+    snap = named(run, cards[0], N("b", "r", 2, title="Mongol Army Strengths"), N("c", "r", 3, title=None),
+                 N("d", "r", 4, title="The Mongol Army Strengths"))
+    assert snap.exhibit["b"] == "1.1" and snap.address["b"] == "mongol-army-strengths"
+    assert snap.address["d"] == "mongol-army-strengths-2"
+    assert tools._resolve(snap, run, "mongol-army-strengths") == "b"
+    assert tools._resolve(snap, run, "1.1") == "b"  # what the user sees on the map still works
+    assert tools._resolve(snap, run, "root") == "r" and tools._resolve(snap, run, "`root-new`") == "c"
+
+
+def test_a_placeholder_name_is_swapped_once_the_card_is_titled_and_still_resolves():
+    run, _ = bare_run()
+    named(run, N("r", None, 0, title="Root"), N("c", "r", 1, title=None))
+    snap = named(run, N("r", None, 0, title="Root"), N("c", "r", 1, title="Otrar Caravan Massacre"))
+    assert snap.address["c"] == "otrar-caravan-massacre"
+    assert tools._resolve(snap, run, "root-new") == "c"
+
+
+def test_a_wrong_name_suggests_the_nearest():
+    run, _ = bare_run()
+    snap = named(run, N("r", None, 0, title="Root"), N("a", "r", 1, title="Mongol Army Strengths"))
+    with pytest.raises(tools.HTTPException) as no:
+        tools._resolve(snap, run, "mongol-strengths")
+    assert "did you mean mongol-army-strengths?" in no.value.detail
+
+
+def test_a_scope_limits_the_tools_and_only_research_needs_a_plan_first(gent):
+    gent.run.notes.clear()
+    assert "Plan first" in gent.call("rm", target="1.1")["error"]  # research (the default): a plan first
+    assert gent.call("set_scope", kind="edit", goal="tidy")["scope"] == "edit"
+    assert "isn't part of this task (edit)" in gent.call("ask", card="1.1", question="q")["error"]
+    assert "confirm" in gent.call("rm", target="1.1")  # no plan needed: on to rm's own check
+    assert "widened, not narrowed" not in str(gent.call("set_scope", kind="research", goal="more"))
+    assert "widened, not narrowed" in gent.call("set_scope", kind="edit", goal="less")["error"]
+
+
+def test_an_expand_moves_to_its_card_and_starts_there(gent):
+    out = gent.call("set_scope", kind="expand", goal="more on b", target="1.2")
+    assert out["scope"] == "expand" and gent.run.cwd == "b" and gent.run.home == "b"
+    out = gent.call("set_scope", kind="expand", goal="again", target="nowhere")
+    assert "cd to the card you expand" in out["error"] and gent.run.scope == "expand"

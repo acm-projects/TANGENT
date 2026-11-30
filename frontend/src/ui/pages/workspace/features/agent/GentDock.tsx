@@ -164,30 +164,19 @@ export function GentDock() {
         onBlur={(e: FocusEvent) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocused(false)}
         onClick={onClick}
       >
-        {/* a tab of the same ink on the dock's top edge, merged with it into one shape: click it, or drag up to open
-            the chat and down to close it */}
+        {/* a tab of the same ink on the dock's top edge, merged with it into one shape: click it to open or close
+            the chat */}
         {/* always mounted, so leaving the dock fades it out (the dock turns back into the circle at once) */}
         {(
-          <InkPanel as="div" inked={home} radius={9} seed={9} className="gent-grip-tab" data-shown={(hovered && mode !== "circle") || undefined}>
+          <InkPanel as="div" inked={home} radius={11} seed={9} className="gent-grip-tab" data-shown={(hovered && mode !== "circle") || undefined}>
             <button
               type="button"
               className="gent-grip"
               tabIndex={hovered && mode !== "circle" ? 0 : -1}
               aria-label={chatOpen ? "Close Gent's conversation" : "Open Gent's conversation"}
               onClick={() => setChatOpen(!chatOpen)}
-              onPointerDown={(e) => {
-                const y = e.clientY;
-                const move = (m: globalThis.PointerEvent) => {
-                  if (Math.abs(m.clientY - y) < 12) return;
-                  setChatOpen(m.clientY < y);
-                  off();
-                };
-                const off = () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", off));
-                window.addEventListener("pointermove", move);
-                window.addEventListener("pointerup", off);
-              }}
             >
-              <Icon icon={chatOpen ? "keyboard_arrow_down" : "keyboard_arrow_up"} size="xs" />
+              <Icon icon={chatOpen ? "keyboard_arrow_down" : "keyboard_arrow_up"} size="s" />
             </button>
           </InkPanel>
         )}
@@ -300,8 +289,9 @@ function NowLine({ status }: { status: string }) {
 /** Magnetic pull: while `on`, a mouse within MAGNET_RANGE px of the element's edge tugs it toward the pointer (up to
  * MAGNET_PULL px), harder the closer it gets; it springs back when the pointer goes. Written as CSS custom properties
  * (--magnet-x/-y, read by GentDock.css), so React doesn't re-render per pointer move. Mice only; none with reduced motion. */
-const MAGNET_RANGE = 110;
+const MAGNET_RANGE = 120;
 const MAGNET_PULL = 14;
+const MAGNET_STRETCH = 0.12; // at most 12% longer along the pull
 
 /** Returns whether the pointer is within the magnet's range (his lenses draw together to look at it). */
 function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
@@ -325,6 +315,13 @@ function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
       el.style.setProperty("--magnet-x", `${(dx * k * MAGNET_PULL).toFixed(1)}px`);
       el.style.setProperty("--magnet-y", `${(dy * k * MAGNET_PULL).toFixed(1)}px`);
       el.style.setProperty("--magnet-tilt", `${(dx * k * 12).toFixed(1)}deg`);
+      // a slight stretch along the pull, as if the dock were drawn out toward the pointer
+      el.style.setProperty("--magnet-sx", (1 + Math.abs(dx) * k * MAGNET_STRETCH).toFixed(3));
+      // the dock is short, so its vertical pull needs a harder stretch to show
+      el.style.setProperty("--magnet-sy", (1 + Math.min(1, Math.abs(dy) * 3) * k * MAGNET_STRETCH * 2).toFixed(3));
+      // pinned at the side away from the pointer, so only the near side reaches; kept on leave so it springs back from there
+      el.style.setProperty("--magnet-ox", `${(50 - Math.max(-1, Math.min(1, dx * 3)) * 50).toFixed(0)}%`);
+      el.style.setProperty("--magnet-oy", `${(50 - Math.max(-1, Math.min(1, dy * 3)) * 50).toFixed(0)}%`);
       el.toggleAttribute("data-magnet", k > 0);
       look(k > 0);
     };
@@ -338,6 +335,8 @@ function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
       el.style.removeProperty("--magnet-x");
       el.style.removeProperty("--magnet-y");
       el.style.removeProperty("--magnet-tilt");
+      el.style.removeProperty("--magnet-sx");
+      el.style.removeProperty("--magnet-sy");
       el.removeAttribute("data-magnet");
       look(false);
     };
@@ -494,15 +493,21 @@ function RunLog({ steps, recent = false }: { steps: GentStep[]; recent?: boolean
 
 const RECENT_MOVES = 12;
 
-/** A card's address in a row's words (1.2, 1.1.3, J1) set apart, so a long log can be scanned for the cards. */
+/** A card in a row's words, by its exhibit number (1.2, 1.1.3, J1) or the name Gent gave it (horse-archer-tactics),
+ * set apart, so a long log can be scanned for the cards. Name-shaped words that name no card stay plain. */
 function marked(label: string): ReactNode {
-  const parts = label.split(/(\bJ\d+\b|\b\d+(?:\.\d+)+\b)/);
-  return parts.length === 1 ? label : parts.map((part, i) => (i % 2 ? <CardLink key={i} address={part} /> : part));
+  const handles = useGentStore.getState().handles;
+  const parts = label.split(/(\bJ\d+\b|\b\d+(?:\.\d+)+\b|\b[a-z0-9]+(?:-[a-z0-9]+)*\b)/);
+  if (parts.length === 1) return label;
+  return parts.map((part, i) => (i % 2 && (EXHIBIT.test(part) || part in handles) ? <CardLink key={i} address={part} /> : part));
 }
 
-/** A card's address as a link to the card on the map, in his blue; an address with no card stays plain. */
+/** A card as a link to it on the map, in his blue: by exhibit number, or by Gent's name for it (shown as the card's
+ * title); one with no card stays plain. */
 function CardLink({ address }: { address: string }) {
-  const id = useTreeStore((s) => cardAt(selectExhibits(s), address));
+  const handle = useGentStore((s) => s.handles[address]);
+  const id = useTreeStore((s) => (handle ? (s.nodesById[handle] ? handle : undefined) : cardAt(selectExhibits(s), address)));
+  const title = useTreeStore((s) => (handle ? s.nodesById[handle]?.title : undefined));
   if (!id) return <b className="gent-addr">{address}</b>;
   return (
     <button
@@ -515,15 +520,19 @@ function CardLink({ address }: { address: string }) {
         useTreeStore.getState().setActive(id);
       }}
     >
-      {address}
+      {title ?? address}
     </button>
   );
 }
 
-/** His report's bold words: a card's address there is a link to it, like his log's. */
+const EXHIBIT = /^(J\d+|\d+(\.\d+)+)$/;
+
+/** His report: a card's address in bold, or the name he gave it in backticks, is a link to it, like his log's. */
 const REPORT_MARKDOWN = {
   strong: ({ children }: { children?: ReactNode }) =>
-    typeof children === "string" && /^(J\d+|\d+(\.\d+)+)$/.test(children) ? <CardLink address={children} /> : <strong>{children}</strong>,
+    typeof children === "string" && EXHIBIT.test(children) ? <CardLink address={children} /> : <strong>{children}</strong>,
+  code: ({ children }: { children?: ReactNode }) =>
+    typeof children === "string" && children in useGentStore.getState().handles ? <CardLink address={children} /> : <code>{children}</code>,
 };
 
 const THINK_LABEL = { quick: "Quickly thought", deep: "Thought deeply" } as const;

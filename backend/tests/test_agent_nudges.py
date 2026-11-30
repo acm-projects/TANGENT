@@ -16,8 +16,17 @@ def run(**extra):
     return tools.Run(project_id=uuid.uuid4(), user_id=uuid.uuid4(), model="m", cwd="r", owner=True, **extra)
 
 
-def reached(n: nudges.Nudges, address: str):
-    n.after_tool("branch", {"cwd": {"address": address}})
+def row(id, parent, fork=0, messages=2, node_type=None, title=None):
+    from types import SimpleNamespace
+    return SimpleNamespace(id=id, parent_id=parent, title=title or id, summary=None, model=None, fork_index=fork,
+                           created_at=f"t{fork}", messages=messages, gent_asks=0, node_type=node_type)
+
+
+def chain(depth: int, *extra):
+    """The root, two cards under it (first at 1.1, s at 1.2), and a line of `depth` cards c1, c2... under s."""
+    rows = [row("r", None), row("first", "r", 1), row("s", "r", 2)] + [
+        row(f"c{i}", "s" if i == 1 else f"c{i - 1}", 0) for i in range(1, depth + 1)] + list(extra)
+    return tools.build_snapshot({x.id: x for x in rows}, [])
 
 
 def test_layers():
@@ -25,12 +34,13 @@ def test_layers():
 
 
 def test_depth_reminds_every_two_layers_then_every_layer_past_eight():
-    r, n = run(), nudges.Nudges(start="1.2")
+    r, n = run(), nudges.Nudges(start="s")
     said = []
-    for address in ["1.2.1", "1.2.1.1", "1.2.1.1.1", "1.2.1.1.1.1", "1.2.1.1.1.1.1.1", "1.2" + ".1" * 8, "1.2" + ".1" * 9,
-                    "1.2" + ".1" * 9]:
-        reached(n, address)
+    for depth in [1, 2, 3, 4, 6, 8, 9, 9]:
+        n.snap = chain(depth)
+        r.opened.add(f"c{depth}")
         said.append(nudges.depth(r, n))
+    assert n.snap.exhibit["s"] == "1.2"
     assert said[0] is None  # 1 layer
     assert said[1] == nudges.DEPTH.format(layers=2, start="1.2")
     assert said[2] is None  # 3 layers
@@ -41,11 +51,11 @@ def test_depth_reminds_every_two_layers_then_every_layer_past_eight():
     assert said[7] is None  # no new layer, no nudge
 
 
-def test_depth_counts_bulk_ask_branches_and_ignores_failures():
-    n = nudges.Nudges(start="1")
-    n.after_tool("bulk_ask", {"asking": ["1.1", "1.2"]})
-    n.after_tool("branch", {"error": "nope", "cwd": {"address": "1.1.1.1.1"}})
-    assert n.deepest == 1
+def test_depth_counts_the_cards_he_asked_or_opened_only():
+    r, n = run(), nudges.Nudges(start="s", snap=chain(3))
+    r.asked.add("c1")
+    nudges.depth(r, n)
+    assert n.deepest == 1  # c2 and c3 aren't his
 
 
 def test_check_in_counts_moves_and_resets_on_note_changes():
@@ -82,15 +92,16 @@ def test_rules_are_registered():
 
 
 def test_splitting_again_from_the_start_or_above_is_nudged_after_the_first_split():
-    n = nudges.Nudges(start="1.2")
-    split = lambda at: {"cwd": {"address": at}}
-    assert nudges.after_move(n, "bulk_ask", split("1.2")) is None  # the first split
-    assert nudges.after_move(n, "bulk_ask", split("1.2.3")) is None  # deeper: good
-    assert nudges.after_move(n, "bulk_ask", split("1.2"))[0] == "back_up"
-    assert nudges.after_move(n, "bulk_ask", split("1"))[0] == "back_up"  # above where he started
-    assert nudges.after_move(n, "branch", split("1.3")) == ("back_up", nudges.BACK_UP.format(at="1"))  # its parent
-    assert nudges.after_move(n, "bulk_ask", split("1.3")) is None  # a sibling of the start isn't above it
-    assert nudges.after_move(n, "ls", split("1")) is None
+    snap = chain(1, row("sib", "r", 3))  # r(1) > first(1.1), s(1.2) > c1(1.2.1); sib(1.3)
+    n = nudges.Nudges(start="s")
+    split = lambda at: {"cwd": {"address": "?", "id": at}}
+    assert nudges.after_move(n, "bulk_ask", split("s"), snap) is None  # the first split
+    assert nudges.after_move(n, "bulk_ask", split("c1"), snap) is None  # deeper: good
+    assert nudges.after_move(n, "bulk_ask", split("s"), snap)[0] == "back_up"
+    assert nudges.after_move(n, "bulk_ask", split("r"), snap)[0] == "back_up"  # above where he started
+    assert nudges.after_move(n, "branch", split("sib"), snap) == ("back_up", nudges.BACK_UP.format(at="1"))  # its parent
+    assert nudges.after_move(n, "bulk_ask", split("sib"), snap) is None  # a sibling of the start isn't above it
+    assert nudges.after_move(n, "ls", split("r"), snap) is None
 
 
 def test_shallow_research_is_told_to_go_deeper_and_cant_finish_until_three_generations():

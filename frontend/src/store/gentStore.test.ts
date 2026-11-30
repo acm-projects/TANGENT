@@ -2,11 +2,17 @@ import { describe, expect, it } from "vitest";
 import type { GentEvent } from "@/api/types";
 import { history, reduce, replay, type GentState } from "./gentStore";
 
-const start: GentState = { projectId: "p", turns: [{ role: "user", text: "go" }, { role: "gent", steps: [], reply: null }], notes: [], shownNotes: [], cwd: null, busy: true, showNudges: false, model: "", asking: null, following: true };
+const start: GentState = { projectId: "p", turns: [{ role: "user", text: "go" }, { role: "gent", steps: [], reply: null }], notes: [], shownNotes: [], cwd: null, handles: {}, busy: true, showNudges: false, model: "", asking: null, following: true };
 const play = (...events: GentEvent[]) => events.reduce(reduce, start);
 const gentTurn = (s: GentState) => s.turns[s.turns.length - 1] as Extract<GentState["turns"][number], { role: "gent" }>;
 
 describe("gent store", () => {
+  it("keeps the names Gent gives cards, across a replay", () => {
+    const named = play({ type: "handles", handles: { root: "r" } }, { type: "handles", handles: { "horse-archers": "a" } });
+    expect(named.handles).toEqual({ root: "r", "horse-archers": "a" });
+    expect(replay([{ type: "handles", handles: { root: "r" } }], [], false).handles).toEqual({ root: "r" });
+  });
+
   it("stops the board following him when the run ends", () => {
     expect(play({ type: "done", cwd: "a", notes: [], stopped: false }).following).toBe(false);
     expect(play({ type: "error", message: "x" }).following).toBe(false);

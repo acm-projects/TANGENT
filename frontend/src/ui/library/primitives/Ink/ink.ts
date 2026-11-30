@@ -358,6 +358,7 @@ export class InkSurface {
   private live: HTMLCanvasElement | null = null;
   private top = 0;
   private offset: number;
+  private drift = [0, 0]; // eased follow of a magnet's pull (--magnet-x/-y on an ancestor)
   private patterns: { tex: object; blotch: CanvasPattern | null; grain: CanvasPattern | null } | null = null;
   private w = 0;
   private dpr = 1;
@@ -476,14 +477,31 @@ export class InkSurface {
     ctx.globalAlpha = this.mottle;
     if (this.patterns?.tex !== tex) this.patterns = { tex, blotch: ctx.createPattern(tex.blotch, "repeat"), grain: ctx.createPattern(tex.grain, "repeat") };
     const shared = this.kind === "fill";
-    const at = shared ? this.canvas.getBoundingClientRect() : { x: 0, y: 0 };
+    // the canvas's layout position (offsetLeft/Top up the chain), which transforms don't move: a magnet-pulled or
+    // stretched dock carries its noise with it instead of sliding over it, and its tab, inside it, stays in step
+    let ax = 0, ay = 0;
+    for (let el: HTMLElement | null = shared ? this.canvas : null; el; el = el.offsetParent as HTMLElement | null) {
+      ax += el.offsetLeft;
+      ay += el.offsetTop;
+    }
+    if (shared) {
+      // the noise leans a little after a magnet's pull, eased so it trails the pointer
+      const cs = getComputedStyle(this.canvas);
+      const tx = (parseFloat(cs.getPropertyValue("--magnet-x")) || 0) * NOISE_FOLLOW;
+      const ty = (parseFloat(cs.getPropertyValue("--magnet-y")) || 0) * NOISE_FOLLOW;
+      this.drift[0] += (tx - this.drift[0]) * 0.12;
+      this.drift[1] += (ty - this.drift[1]) * 0.12;
+      ax -= this.drift[0];
+      ay -= this.drift[1];
+    }
     for (const name of ["blotch", "grain"] as const) {
       const pattern = this.patterns[name];
       if (!pattern) continue;
       const [vx, vy] = FLOW[name];
-      // a fill's noise is laid out in screen space (the canvas's own position is taken back out), so panels that touch
+      // a fill's noise is laid out in page space (the canvas's own position is taken back out), so panels that touch
       // or overlap, like the dock and its grip tab, carry one continuous texture; an outline keeps its own offset
-      pattern.setTransform(new DOMMatrix([1, 0, 0, 1, (shared ? vx * t - at.x : this.offset + vx * t) * dpr, (shared ? vy * t - at.y : this.offset * 0.7 + vy * t) * dpr]));
+      const [sx, sy] = shared ? [(vx * t - ax) * dpr, (vy * t - ay) * dpr] : [(this.offset + vx * t) * dpr, (this.offset * 0.7 + vy * t) * dpr];
+      pattern.setTransform(new DOMMatrix([1, 0, 0, 1, sx, sy]));
       ctx.fillStyle = pattern;
       ctx.fillRect(0, 0, W, H);
     }
@@ -515,6 +533,8 @@ export function inkSeconds(ms: number): number {
   if (lastReal === null || ms > lastReal) lastReal = ms;
   return clock;
 }
+
+const NOISE_FOLLOW = 0.6; // of the magnet's pull (px), so the ink shifts a few px toward the mouse
 
 /* ── one loop for every surface on screen ───────────────────────────────────────────────────── */
 

@@ -199,7 +199,9 @@
 /* Magnetic (GentDock.tsx useMagnet): a pointer nearby tugs the dock toward it, Gent leaning further than his dock,
  * and the dock swells a touch; pressed, it gives. Springs back when the pointer goes. */
 .gent-dock {
-  translate: var(--magnet-x, 0) var(--magnet-y, 0);
+  /* a slight drift; the stretch does the reaching, anchored on the far side so that side stays put */
+  translate: calc(0.25 * var(--magnet-x, 0px)) calc(0.25 * var(--magnet-y, 0px));
+  transform-origin: var(--magnet-ox, 50%) var(--magnet-oy, 50%);
   scale: 1;
   transition:
     border-radius var(--motion-spring) var(--ease-spring),
@@ -210,8 +212,12 @@
     scale var(--motion-spring) var(--ease-spring);
 }
 
+.gent-dock[data-magnet] {
+  scale: var(--magnet-sx, 1) var(--magnet-sy, 1); /* stretched a touch along the pull */
+}
+
 .gent-dock[data-magnet]:not([data-mode="chat"]) {
-  scale: 1.05;
+  scale: calc(1.05 * var(--magnet-sx, 1)) calc(1.05 * var(--magnet-sy, 1));
   transition-duration: var(--motion-base), var(--motion-base), var(--motion-base), var(--motion-base), 120ms,
     var(--motion-spring);
 }
@@ -411,6 +417,12 @@
   display: none;
 }
 
+/* with the send button at its end, the pill's right padding matches its top and bottom, so the circle sits
+ * concentric in the rounded end */
+.gent-dock[data-mode="pill"] .gent-dock-bar:has(.gent-send) {
+  padding-right: 0.3125rem;
+}
+
 .gent-dock-actions {
   flex: none;
   align-self: center;
@@ -421,6 +433,9 @@
 .gent-dock [data-ui="panel"][data-component="button"].gent-send {
   width: 2rem;
   height: 2rem;
+  padding: 0;
+  place-content: center;
+  border-radius: var(--radius-full);
 }
 
 .gent-dock [data-ui="panel"][data-component="button"].gent-send {
@@ -949,19 +964,27 @@
  * dock and tab read as one shape */
 .gent-dock .gent-grip-tab {
   position: absolute;
-  top: -0.625rem;
+  top: -12px; /* whole px, like the size: a fractional spot shifts its noise off the dock's */
   left: 50%;
   z-index: 3; /* above the dock's own rows, so nothing of theirs paints over the tab */
   box-shadow: none;
   filter: none;
-  width: 3.25rem;
-  /* taller than what shows: its rounded bottom and its fuzzy lower edge sink into the dock, and the clip cuts the tab
-   * off just inside the dock's top edge, so the sides run straight into the dock and the two inks meet with no seam */
-  height: 2.2rem;
+  width: 64px;
+  /* taller than what shows: its lower part lies over the dock and fades into it (the mask), so tab and dock read as
+   * one shape */
+  height: 44px;
+  /* where it overlaps the dock, the tab fades out downward and at its sides: its own pale rim would otherwise show as
+   * lines on the dock's ink. It is whole down to 5px past the dock's edge (12px): that edge is wavy, and a cut right on it
+   * left notches of board showing at the tab's corners. */
+  mask-image:
+    linear-gradient(to bottom, #000 17px, transparent 17px),
+    linear-gradient(to bottom, #000 17px, transparent 37px),
+    linear-gradient(to right, transparent 2px, #000 14px, #000 calc(100% - 14px), transparent calc(100% - 2px));
+  mask-composite: add, intersect;
   /* hidden: dropped down into the dock, its clip moved down by as much so the cut stays on the dock's edge and the tab
    * sinks out of sight behind it; it falls under gravity (ease-in) and rises on the spring */
-  clip-path: inset(0 -12px 37px -12px); /* top below bottom: nothing shows, not even the fuzz on its top edge */
-  translate: -50% 14px;
+  clip-path: inset(0 -12px 46px -12px); /* top below bottom: nothing shows */
+  translate: -50% 18px;
   pointer-events: none;
   transition:
     translate var(--motion-base) cubic-bezier(0.5, 0, 0.9, 0.5),
@@ -970,7 +993,7 @@
 
 /* only while the mouse is on the dock (focus alone leaves it hidden) */
 .gent-dock .gent-grip-tab[data-shown] {
-  clip-path: inset(-12px -12px 23px -12px);
+  clip-path: inset(-12px -12px 0 -12px);
   translate: -50% 0;
   pointer-events: auto;
   transition:
@@ -991,13 +1014,12 @@
   inset: 0 0 auto;
   display: grid;
   place-items: center;
-  height: 1.25rem;
+  height: 1.56rem;
   padding: 0;
   border: 0;
   background: none;
   color: var(--dock-soft);
-  cursor: grab;
-  touch-action: none;
+  cursor: pointer;
   transition: color var(--motion-fast) var(--ease-out);
 }
 
@@ -1012,8 +1034,4 @@
 
 .gent-dock .gent-grip:is(:hover, :focus-visible) [data-ui="icon"] {
   translate: 0 -2px;
-}
-
-.gent-dock .gent-grip:active {
-  cursor: grabbing;
 }

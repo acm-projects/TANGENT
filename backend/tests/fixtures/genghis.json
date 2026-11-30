@@ -1,0 +1,50 @@
+{
+  "key": "root",
+  "title": "Genghis Khan",
+  "ask": "Who was Genghis Khan, and why did his conquests succeed?",
+  "answer": "Genghis Khan (c. 1162-1227) united the Mongol tribes in 1206 and founded the largest contiguous land empire in history. His success rested on a disciplined decimal army, mounted archery, intelligence and terror used deliberately, and the absorption of conquered engineers and administrators.\n\nOpen: what made the Mongol army stronger than its rivals; how the Khwarazmian campaign began; how the empire shaped trade.",
+  "children": [
+    {
+      "key": "strengths",
+      "title": "Mongol Army Strengths",
+      "ask": "What were the main strengths of the Mongol army?",
+      "answer": "Mobility (several remounts per rider), the composite bow, a decimal command structure that allowed coordinated manoeuvres such as the feigned retreat, and a supply system that lived off the land and the herds.\n\nOpen: how the horse archers fought; how the army was supplied; how far the composite bow reached.",
+      "children": [
+        {"key": "archers", "title": "Mongol Horse Archer Tactics", "ask": "How did Mongol horse archers fight?",
+         "answer": "Light cavalry harassed at range, feigned retreats drew enemies out of formation, and heavy lancers finished broken units.\n\nOpen: how the feigned retreat was coordinated."},
+        {"key": "logistics", "title": "Mongol Army Logistics", "ask": "How was the Mongol army supplied on campaign?",
+         "answer": "Each rider kept three to five remounts, herds travelled with the army, and the yam relay network carried orders and supplies.\n\nOpen: how far the yam stations were spaced."},
+        {"key": "bow", "title": "Mongol Composite Bow Range", "ask": "What was the range of the Mongol composite bow?",
+         "answer": "Effective range is usually put at 150-200 m, with flight arrows reaching further; estimates vary by source.\n\nOpen: how it compared with the English longbow."}
+      ]
+    },
+    {
+      "key": "succession",
+      "title": "Mongol Succession After Genghis",
+      "ask": "How was power passed on after Genghis Khan died?",
+      "answer": "Ogedei was chosen at a kurultai in 1229; the lack of a fixed succession rule later split the empire into khanates.\n\nOpen: why the succession rule stayed informal.",
+      "tag": "sage"
+    },
+    {
+      "key": "khwarazm",
+      "title": "Khwarazmian Campaign",
+      "ask": "What was the Khwarazmian campaign?",
+      "answer": "The 1219-1221 invasion of the Khwarazmian Empire, which destroyed Bukhara, Samarkand and Urgench.\n\nOpen: what provoked it; how the cities fell.",
+      "children": [
+        {"key": "otrar", "title": "Otrar Caravan Massacre", "ask": "What provoked the Khwarazmian campaign?",
+         "answer": "The governor of Otrar killed a Mongol trade caravan in 1218, and the Shah then executed Genghis's envoy.\n\nOpen: whether the Shah ordered the massacre."},
+        {"key": "khwarazm_empty", "title": null}
+      ]
+    },
+    {
+      "key": "trade",
+      "title": "Mongol Empire and Silk Road Trade",
+      "ask": "How did the Mongol empire affect Silk Road trade?",
+      "answer": "The Pax Mongolica made the routes safer, merchants were protected and taxed lightly, and paper money and the yam eased exchange.\n\nOpen: how large the trade volumes were.",
+      "children": [
+        {"key": "trade_empty", "title": null}
+      ]
+    },
+    {"key": "legacy", "title": "Legacy of Genghis Khan"}
+  ]
+}

@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 
 # what the chat is rebuilt from (gentStore.reduce); the rest only moves the board
 STORED = {"task", "said", "note", "reasoning", "tool", "result", "step", "answer", "nudge", "reply", "cwd",
-          "notes", "done", "error", "question_answered"}
+          "notes", "done", "error", "question_answered", "handles"}
 FRAGMENTS = {"note", "reasoning"}  # streamed a few words at a time; stored joined
 
 
