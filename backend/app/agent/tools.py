@@ -126,8 +126,9 @@ GENT_TOOLS = [
                   "joins). Use it before deciding where to dig next and "
                   "before you conclude, so no branch is forgotten. Does not move you.",
           {"under": {**_WHERE, "description": 'Only this branch (default "/", the whole tree)'}}),
-    _tool("search", "Find nodes anywhere in the tree whose title, summary or messages contain the text. "
-                    "Returns each card's name and a short snippet around the match. Does not move you.",
+    _tool("search", "Find nodes anywhere in the tree whose title, summary or messages contain the text: one search "
+                    "reads every card at once, so use it (not cat on card after card) to find which cards mention "
+                    "something. Returns each card's name and a short snippet around the match. Does not move you.",
           {"query": {"type": "string", "description": "Text to look for (case-insensitive)"},
            "limit": {"type": "integer", "description": f"1-{MAX_SEARCH} (default 8)"}}, ["query"]),
     _tool("ask", "Ask a card a question (you move to it). It must be a leaf (no branches). That card's model "

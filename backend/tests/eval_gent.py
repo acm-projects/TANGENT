@@ -55,6 +55,7 @@ RESULTS = Path(__file__).parent.parent / "eval-results.jsonl"
 CASE_TIMEOUT_S = 45 * 60
 ANSWERS_TIMEOUT_S = 300  # for card answers still running when Gent stops
 EDIT_MOVES = 10
+FIND_MOVES = 6
 CARD_NOTE = ("\n\n(No tools are available in this conversation: answer from what you know, briefly, then end with the "
              "Open: line.)")
 
@@ -105,6 +106,8 @@ def _no_research(c: Ctx) -> bool:
 
 
 CASES = {
+    # find: a question about what the tree holds, answered by search (a Lite model once read all ten cards one by one)
+    "find_word": ("which cards mention the yam?", lambda c: _find(c, r"\byam\b")),
     # edit: change the tree, no research
     "edit_empty": ("delete all empty nodes", lambda c: {
         "deleted exactly the empty cards": c.gone == c.keys("khwarazm_empty", "trade_empty", "legacy"),
@@ -135,6 +138,27 @@ CASES = {
     "research_trade": ("Was the Mongol empire good for trade?", lambda c: _research(c)),
     "research_innovation": ("What was Genghis Khan's single biggest military innovation?", lambda c: _research(c)),
 }
+
+
+def _find(c: Ctx, pattern: str) -> dict:
+    rows = c.after.rows
+
+    def specs(spec):
+        yield spec
+        for child in spec.get("children", []):
+            yield from specs(child)
+    hits = {c.ids[s["key"]] for s in specs(FIXTURE) if re.search(pattern, s.get("answer", ""), re.I)}
+    named = lambda n: any(i == n and f"`{name}`" in c.reply for name, i in c.run.handles.items()) or (
+        bool(rows[n].title) and rows[n].title in c.reply)
+    return {
+        "searched": "search" in c.tools,
+        "searched before reading more than one card": "search" in c.tools[:c.tools.index("cat") + 2]
+                                                    if "cat" in c.tools else True,
+        "read at most 3 cards": c.tools.count("cat") <= 3,
+        "reply names every card that mentions it": bool(hits) and all(named(n) for n in hits),
+        "changed nothing": not c.new and not c.gone and _no_research(c),
+        f"<= {FIND_MOVES} moves": c.moves <= FIND_MOVES,
+    }
 
 
 def _expand(c: Ctx, key: str) -> dict:
