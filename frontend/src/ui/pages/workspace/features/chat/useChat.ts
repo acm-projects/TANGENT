@@ -60,6 +60,42 @@ function buildHistory(
   });
 }
 
+/* cards whose messages are being fetched: the picked card and the prerendered recent ones (Chat.tsx) share ancestors,
+ * which are fetched once */
+const fetching = new Set<string>();
+
+function loadChats(ids: string[], failed?: () => void) {
+  for (const nodeId of ids) {
+    if (fetching.has(nodeId)) continue;
+    fetching.add(nodeId);
+    api.nodes
+      .get(nodeId)
+      .then((node) => {
+        // a card switched away from still keeps its messages: the store caches them for the next visit
+        if (useTreeStore.getState().chatsByNode[nodeId] === undefined) useTreeStore.getState().setChats(nodeId, node.chats);
+      })
+      .catch(() => failed?.())
+      .finally(() => fetching.delete(nodeId));
+  }
+}
+
+/** Any card's thread (not only the picked one's): the recent cards, prerendered hidden (Chat.tsx), and the fetches of
+ * whatever of it isn't loaded yet. */
+export function useThread(nodeId: string) {
+  const nodesById = useTreeStore((s) => s.nodesById);
+  const chatsByNode = useTreeStore((s) => s.chatsByNode);
+  const rootId = useTreeStore((s) => s.rootId);
+  const childrenByParent = useTreeStore((s) => s.childrenByParent);
+  const plan = useMemo(() => selectThreadPlan({ nodesById }, nodeId), [nodeId, nodesById]);
+  const missingKey = [...planIds(plan)].filter((id) => chatsByNode[id] === undefined).join(",");
+  useEffect(() => {
+    if (missingKey) loadChats(missingKey.split(","));
+  }, [missingKey]);
+  const history = buildHistory(plan, nodesById, chatsByNode, selectExhibits({ rootId, nodesById, childrenByParent }));
+  const compactAt = history.findLastIndex((item) => item.kind === "node" && item.node.node_type === "compact");
+  return { history, foldedCount: Math.max(0, compactAt) };
+}
+
 /** Why the message box is disabled, or null when the user can send. */
 export type SendBlocker = "no-selection" | "question" | "debate" | "streaming" | "pending" | null;
 
@@ -127,16 +163,7 @@ export function useChat() {
   useEffect(() => {
     if (!missingKey) return;
     let cancelled = false;
-    for (const nodeId of missingKey.split(",")) {
-      api.nodes
-        .get(nodeId)
-        .then((node) => {
-          if (!cancelled) useTreeStore.getState().setChats(nodeId, node.chats);
-        })
-        .catch(() => {
-          if (!cancelled) setError("Could not load this conversation.");
-        });
-    }
+    loadChats(missingKey.split(","), () => !cancelled && setError("Could not load this conversation."));
     return () => {
       cancelled = true;
     };

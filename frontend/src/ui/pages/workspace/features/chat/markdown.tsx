@@ -2,7 +2,7 @@
 
 import type { Root } from "hast";
 import { toJsxRuntime, type Components as HastComponents } from "hast-util-to-jsx-runtime";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import type { Components } from "react-markdown";
 import { markdownTree } from "./markdownTree";
@@ -10,20 +10,22 @@ import { markdownTree } from "./markdownTree";
 /* Messages' markdown, parsed in a worker. Parsing (gfm, maths, KaTeX) was ~15ms a reply on the main thread, and
  * opening a card parsed every reply on its thread at once: the chat froze for a beat as it loaded. Here the worker
  * parses one message at a time, newest request first, so the replies at the bottom (in view) come in first, and each
- * lands in its own frame. Parsed trees are kept, so going back to a card is instant. */
+ * lands in its own frame. Parsed trees are kept, so going back to a card is instant. Components subscribe to the
+ * cache (useSyncExternalStore), so one in a hidden, prerendered card (Chat.tsx) shows its parse when it lands too. */
 
 const KEEP = 400; // parsed messages kept (by text); a long thread is a few dozen
 const cache = new Map<string, Root>();
-const listeners = new Map<string, Set<() => void>>();
+const wanted = new Map<string, number>(); // how many mounted messages wait for each text
+const subscribers = new Set<() => void>();
 const stack: string[] = []; // waiting texts; the last one in goes first
 let inFlight: string | null = null;
 let worker: Worker | null | undefined;
 let workerReady = false; // it says so once it can take messages (markdown.worker.ts)
 
-/* The newest reply of the last CARDS cards opened, parsed, saved in the browser: going back to one, even after a
+/* The newest reply of the last CARDS cards visited, parsed, saved in the browser: going back to one, even after a
  * reload, shows it at once. They seed the cache above on first use. */
 const SAVED = "tangent.recent-replies";
-const CARDS = 6;
+const CARDS = 4; // the same cards Chat.tsx keeps prerendered
 type Saved = { card: string; text: string; tree: Root }[];
 let saved: Saved | null = null;
 
@@ -49,12 +51,21 @@ function save(card: string, text: string, tree: Root) {
   }
 }
 
-function keep(text: string, tree: Root) {
+function store(text: string, tree: Root) {
   cache.set(text, tree);
   if (cache.size > KEEP) cache.delete(cache.keys().next().value!);
-  listeners.get(text)?.forEach((fn) => fn());
-  listeners.delete(text);
 }
+
+function keep(text: string, tree: Root) {
+  store(text, tree);
+  wanted.delete(text);
+  subscribers.forEach((fn) => fn());
+}
+
+const subscribe = (fn: () => void) => {
+  subscribers.add(fn);
+  return () => void subscribers.delete(fn);
+};
 
 function pump() {
   if (inFlight !== null || !worker || !workerReady) return;
@@ -100,40 +111,49 @@ function getWorker(): Worker | null {
   return worker;
 }
 
-/** ask for `text`'s tree; `done` runs when it's ready. Returns the cancel, which drops the request if nobody else
- * waits for it (a card switched away from, or a streaming reply's text overtaken by the next). */
-function request(text: string, done: () => void) {
-  let set = listeners.get(text);
-  if (!set) listeners.set(text, (set = new Set()));
-  set.add(done);
+/** ask for `text`'s tree, ahead of anything already waiting. Returns the cancel, which drops the request if nobody
+ * else waits for it (a card switched away from, or a streaming reply's text overtaken by the next). */
+function request(text: string) {
+  wanted.set(text, (wanted.get(text) ?? 0) + 1);
   const at = stack.indexOf(text);
   if (at >= 0) stack.splice(at, 1);
   if (inFlight !== text) stack.push(text);
   pump();
   return () => {
-    set.delete(done);
-    if (set.size) return;
-    listeners.delete(text);
+    const left = (wanted.get(text) ?? 1) - 1;
+    if (left > 0) return void wanted.set(text, left);
+    wanted.delete(text);
     const i = stack.indexOf(text);
     if (i >= 0) stack.splice(i, 1);
   };
 }
 
+/** Parse `texts` in the background, behind every message on screen: the recent cards' newest messages, so switching
+ * to one shows them formatted at once. */
+export function prefetchMarkdown(texts: string[]) {
+  if (!getWorker()) return;
+  for (const text of texts) if (text && !cache.has(text) && inFlight !== text && !stack.includes(text)) stack.unshift(text);
+  pump();
+}
+
+/** parsed on the page (no worker): stored without telling subscribers, since this runs while rendering */
 function parsedHere(text: string) {
   const tree = markdownTree(text);
-  keep(text, tree);
+  store(text, tree);
   return tree;
 }
 
 /** `text`'s tree: from the cache, or parsed here where there's no worker; else null until the worker sends it */
 function useMarkdownTree(text: string): Root | null {
   loadSaved();
-  const ready = cache.get(text) ?? (getWorker() ? null : parsedHere(text));
+  const cached = useSyncExternalStore(subscribe, () => cache.get(text) ?? null, () => null);
+  const ready = cached ?? (getWorker() ? null : parsedHere(text));
   // the last tree shown, kept on screen while a changed text (a streaming reply) is parsed
   const [shown, setShown] = useState<Root | null>(ready);
+  if (ready && ready !== shown) setShown(ready);
   useEffect(() => {
-    if (cache.has(text)) return; // `ready` has it
-    return request(text, () => setShown(cache.get(text) ?? null));
+    if (cache.has(text) || !getWorker()) return;
+    return request(text);
   }, [text]);
   return ready ?? shown;
 }

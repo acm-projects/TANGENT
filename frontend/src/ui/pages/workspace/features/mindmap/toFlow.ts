@@ -126,3 +126,32 @@ export function toFlow(s: StructureSlice): { nodes: MindMapFlowNode[]; edges: Ed
   edges.sort((a, b) => onPath(a) - onPath(b));
   return { nodes, edges };
 }
+
+/** Last time's objects, kept where nothing about them changed: React Flow skips a node whose object is the one it had,
+ * and the memoised cards skip a render. Picking a card rebuilds every node's data (toFlow), but only the cards whose
+ * state moved (onto or off the path) really change. `kept` is updated to `next` in place. */
+export function keepUnchanged<T extends { id: string }>(next: T[], kept: Map<string, T>, same: (a: T, b: T) => boolean): T[] {
+  const out = next.map((item) => {
+    const old = kept.get(item.id);
+    return old && same(old, item) ? old : item;
+  });
+  kept.clear();
+  for (const item of out) kept.set(item.id, item);
+  return out;
+}
+
+const sameValue = (a: unknown, b: unknown) =>
+  Object.is(a, b) || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => Object.is(v, b[i])));
+
+const shallowSame = (a: object | undefined, b: object | undefined) => {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k) => sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+};
+
+export const sameNode = (a: MindMapFlowNode, b: MindMapFlowNode) =>
+  a.type === b.type && a.position.x === b.position.x && a.position.y === b.position.y && shallowSame(a.data, b.data);
+
+export const sameEdge = (a: Edge, b: Edge) =>
+  a.source === b.source && a.target === b.target && a.type === b.type && a.className === b.className && shallowSame(a.data, b.data);

@@ -188,31 +188,8 @@ function AssistantMessage({ message, nodeId, onBranch, onRetry, streaming, markd
     );
   }
 
-  const citationForLink = (label: string, href: string) => {
-    const page = href.match(/[?&#]page(?:=|%3D)(\d+)/i)?.[1] ?? label.match(/\bp(?:age)?\.?\s*(\d+)/i)?.[1];
-    return [...citations.entries()].find(([, citation]) =>
-      (!citation.title || label.includes(citation.title)) &&
-      (!page || citation.pages?.split("-")[0] === page)
-    )?.[0];
-  };
   // a streaming reply is parsed again as it grows, in the worker (../markdown.tsx), which skips to the latest text
-  const content = message.content
-    .replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (markdown, label: string, href: string) => {
-      const evidenceId = citationForLink(label, href);
-      return evidenceId ? `[${label}](citation://${evidenceId})` : markdown;
-    })
-    .replace(/\[(p\d+:c\d+)\]/g, (marker, evidenceId: string) => {
-    const citation = citations.get(evidenceId);
-    if (!citation) return marker;
-    const page = citation.pages?.split("-")[0] ?? "";
-    const label = `${citation.title ?? "PDF"}${citation.section ? `, ${citation.section}` : ""}, p. ${page}`;
-    return `[${label}](citation://${evidenceId})`;
-  })
-    .replace(/\[(web:\d+)\]/g, (marker, evidenceId: string) => {
-      const citation = citations.get(evidenceId);
-      if (!citation?.url) return marker;
-      return `[${citation.title ?? "Web source"}](citation://${evidenceId})`;
-    });
+  const content = replyText(message);
 
   async function openCitation(evidenceId: string) {
     setCitationError(null);
@@ -296,7 +273,7 @@ function AssistantMessage({ message, nodeId, onBranch, onRetry, streaming, markd
       ) : (
         <div className="message-text message-markdown" data-streaming={streaming || undefined}>
           <Markdown
-            text={content || "…"}
+            text={content}
             keepFor={streaming ? undefined : keepFor}
             components={{
               ...markdown,
@@ -377,6 +354,37 @@ function AssistantMessage({ message, nodeId, onBranch, onRetry, streaming, markd
       )}
     </Frame>
   );
+}
+
+/** The markdown a reply renders: its citation markers and links turned into citation:// links (opened by the bubble).
+ * Pure, so the recent cards' replies can be parsed ahead (Chat.tsx) under exactly the text they'll render. */
+export function replyText(message: ChatMessage): string {
+  const citations = new Map((message.citations ?? []).map((citation) => [citation.evidence_id, citation]));
+  const citationForLink = (label: string, href: string) => {
+    const page = href.match(/[?&#]page(?:=|%3D)(\d+)/i)?.[1] ?? label.match(/\bp(?:age)?\.?\s*(\d+)/i)?.[1];
+    return [...citations.entries()].find(([, citation]) =>
+      (!citation.title || label.includes(citation.title)) &&
+      (!page || citation.pages?.split("-")[0] === page)
+    )?.[0];
+  };
+  const content = message.content
+    .replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (markdown, label: string, href: string) => {
+      const evidenceId = citationForLink(label, href);
+      return evidenceId ? `[${label}](citation://${evidenceId})` : markdown;
+    })
+    .replace(/\[(p\d+:c\d+)\]/g, (marker, evidenceId: string) => {
+      const citation = citations.get(evidenceId);
+      if (!citation) return marker;
+      const page = citation.pages?.split("-")[0] ?? "";
+      const label = `${citation.title ?? "PDF"}${citation.section ? `, ${citation.section}` : ""}, p. ${page}`;
+      return `[${label}](citation://${evidenceId})`;
+    })
+    .replace(/\[(web:\d+)\]/g, (marker, evidenceId: string) => {
+      const citation = citations.get(evidenceId);
+      if (!citation?.url) return marker;
+      return `[${citation.title ?? "Web source"}](citation://${evidenceId})`;
+    });
+  return content || "…";
 }
 
 /* Figma "AgentAction" / "UserAction": a small muted icon + caption. */

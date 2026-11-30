@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, type CSSProperties, Fragment, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useChatLayout } from "@/store/chatLayout";
 import { useTreeStore } from "@/store/treeStore";
 import { useUploadsStore, withUploads } from "@/store/uploadsStore";
@@ -12,11 +12,12 @@ import { VerdictCard } from "../debate/components/VerdictCard";
 import { EnterCourtButton } from "../debate/components/EnterCourtButton";
 import { selectCardInCourt } from "@/store/debateStore";
 import { BranchDivider } from "./components/BranchDivider";
-import { MessageBubble } from "./components/MessageBubble";
+import { MessageBubble, replyText } from "./components/MessageBubble";
 import { MessageField } from "./components/MessageField";
 import { QuestionRecord } from "./components/QuestionRecord";
 import { QuestionPrompt } from "../mindmap/components/QuestionPrompt";
-import { type HistoryItem, useChat } from "./useChat";
+import { type HistoryItem, useChat, useThread } from "./useChat";
+import { prefetchMarkdown } from "./markdown";
 import "./Chat.css";
 
 const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
@@ -78,6 +79,36 @@ type HistoryListProps = {
   edit: (nodeId: string, seq: number, content: string) => Promise<boolean>;
 };
 
+/** messages of the picked card mounted at once: about what fits in view at the bottom */
+const EAGER = 4;
+
+/** A message mounted only once it comes within a screen of view (and kept mounted after): a long thread opens without
+ * building every message above the fold. Until then its plain text stands in, faded, at about its height, so the
+ * scrollbar is near right and a quick scroll still shows words. An open search mounts them all, so its marks reach
+ * every message. */
+function Lazy({ eager, text, children }: { eager: boolean; text: string; children: ReactNode }) {
+  const searching = useTreeStore((s) => Boolean(s.search?.query.trim()));
+  const [near, setNear] = useState(eager);
+  if ((eager || searching) && !near) setNear(true);
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (near || !el) return;
+    const seen = new IntersectionObserver(([entry]) => entry?.isIntersecting && setNear(true), {
+      root: el.closest(".chat-scroll"),
+      rootMargin: "100% 0px",
+    });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [near]);
+  if (near) return children;
+  return (
+    <li ref={ref} className="message message-lazy">
+      <p className="message-markdown-pending">{text}</p>
+    </li>
+  );
+}
+
 function HistoryList({ items, activeNodeId, streaming, canRetry, branch, retry, edit }: HistoryListProps) {
   const activeInCourt = useTreeStore(selectCardInCourt(activeNodeId));
   const uploads = useUploadsStore((s) => s.byNode);
@@ -128,20 +159,22 @@ function HistoryList({ items, activeNodeId, streaming, canRetry, branch, retry, 
               </Frame>
             )}
             {item.messages && withUploads(item.messages, uploads[item.node.id] ?? []).map((message, j, all) => (
-              <MessageBubble
-                key={`${item.node.id}-${message.seq}-${message.role}`}
-                message={message}
-                nodeId={item.node.id}
-                projectId={item.node.project_id}
-                // a node can't be cut while its reply is still arriving
-                onBranch={streaming && isActive ? undefined : branch}
-                // only the newest reply on the card being written on can be asked again
-                onRetry={canRetry && isActive && j === all.length - 1 ? retry : undefined}
-                // any question but the case's very first can be reworded onto a new branch (not mid-reply)
-                onEdit={!streaming && (item.node.parent_id || j > 0) ? edit : undefined}
-                // the picked card's newest reply is saved, parsed, among the last few cards opened
-                keepFor={isActive && j === all.length - 1 && message.role === "assistant" ? item.node.id : undefined}
-              />
+              // the picked card's last few messages (at the bottom, in view) mount at once; the rest when scrolled near
+              <Lazy key={`${item.node.id}-${message.seq}-${message.role}`} eager={isActive && j >= all.length - EAGER} text={message.content}>
+                <MessageBubble
+                  message={message}
+                  nodeId={item.node.id}
+                  projectId={item.node.project_id}
+                  // a node can't be cut while its reply is still arriving
+                  onBranch={streaming && isActive ? undefined : branch}
+                  // only the newest reply on the card being written on can be asked again
+                  onRetry={canRetry && isActive && j === all.length - 1 ? retry : undefined}
+                  // any question but the case's very first can be reworded onto a new branch (not mid-reply)
+                  onEdit={!streaming && (item.node.parent_id || j > 0) ? edit : undefined}
+                  // the picked card's newest reply is saved, parsed, among the last few cards opened
+                  keepFor={isActive && j === all.length - 1 && message.role === "assistant" ? item.node.id : undefined}
+                />
+              </Lazy>
             ))}
           </>
         );
@@ -183,7 +216,7 @@ export function Chat({ className }: ChatProps) {
 
   // "Show earlier" above a compact card's summary, for the card it was pressed on (picking another folds them again)
   const [earlierFor, setEarlierFor] = useState<string | null>(null);
-  const folded = earlierFor === chat.activeNodeId ? 0 : chat.foldedCount;
+  const recent = useRecentCards(chat.activeNodeId);
 
   // null until the user drags: the CSS default width applies.
   const [width, setWidth] = useState<number | null>(null);
@@ -211,11 +244,12 @@ export function Chat({ className }: ChatProps) {
   // Keep the newest message in view as history loads and tokens stream in.
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeNode = chat.activeNode;
-  // `layout` is in the key so going full screen re-pins the bottom. Every section's count, since
-  // an ancestor's (often long) history can load after the selected card's.
   const loaded = chat.loadedMessageCount;
-  // A reply starting counts; its tokens don't (the observer below keeps up with them, without re-pinning per token).
-  const scrollKey = `${layout}:${chat.activeNodeId}:${loaded}:${chat.streaming !== null}`;
+  // Pinned to the bottom once per card (and on going full screen, and when a reply starts), before the first paint;
+  // from then on the observer below follows the thread as it grows (ancestors' histories loading, messages mounting
+  // and formatting, a reply's tokens) for as long as the reader stays at the bottom.
+  // (and once more when the history appears, since the observer watches the list, which replaces the empty state)
+  const scrollKey = `${layout}:${chat.activeNodeId}:${chat.streaming !== null}:${chat.history.length > 0}`;
   // which page of each merge's stack is in front
   const [fronts, setFronts] = useState<Record<string, number>>({});
   const choices = useMemo(
@@ -226,7 +260,7 @@ export function Chat({ className }: ChatProps) {
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   useSearchHighlight(scroller, chat.activeNodeId, `${chat.activeNodeId}:${loaded}:${JSON.stringify(fronts)}`);
   useCourtBarsAway(scroller);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
@@ -234,7 +268,8 @@ export function Chat({ className }: ChatProps) {
     // bottom as the list grows, until the user scrolls up to read.
     let pinned = true;
     const onScroll = () => (pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 8);
-    const list = el.firstElementChild;
+    // the picked card's list (the other recent cards' are in the scroller too, hidden)
+    const list = el.querySelector(`:scope > [data-card="${CSS.escape(chat.activeNodeId ?? "")}"]`) ?? el.firstElementChild;
     const grow = new ResizeObserver(() => {
       if (pinned) el.scrollTop = el.scrollHeight;
     });
@@ -244,7 +279,7 @@ export function Chat({ className }: ChatProps) {
       grow.disconnect();
       el.removeEventListener("scroll", onScroll);
     };
-  }, [scrollKey]);
+  }, [scrollKey, chat.activeNodeId]);
 
   // Leaving the card leaves full screen too (Esc, ×): a full-screen sheet with nothing on it would be a dead end.
   useEffect(() => {
@@ -363,66 +398,25 @@ export function Chat({ className }: ChatProps) {
           className="chat-scroll"
         >
 
-          {!activeNode ? (
+          {!activeNode && (
             // no card picked: how to start
             <Frame justify="center" align="center" gap="3" className="chat-empty chat-start">
               <Icon icon="touch_app" size="xl" className="chat-start-icon" />
               <Text as="h2" face="heading" size="l" hierarchy="primary" content="Pick a card" />
             </Frame>
-          ) : chat.history.length === 0 ? (
-            // a card with nothing on it yet: say so quietly, and point at the field below
-            <Frame justify="center" align="center" gap="1" className="chat-empty">
-              <Text hierarchy="tertiary" content="Nothing here yet." />
-            </Frame>
-          ) : (
-            <Frame as="ol" gap="2" className="chat-history" aria-live="polite" aria-busy={chat.streaming !== null} aria-label="Conversation">
-              {chat.foldedCount > 0 && (
-                <Frame as="li" align="center" className="chat-earlier">
-                  {folded > 0 ? (
-                    <Button
-                      hierarchy="tertiary"
-                      size="s"
-                      icon="unfold_more"
-                      showIcon
-                      label={`Show earlier · ${folded} card${folded === 1 ? "" : "s"}`}
-                      onClick={() => setEarlierFor(chat.activeNodeId)}
-                    />
-                  ) : (
-                    <Button
-                      hierarchy="tertiary"
-                      size="s"
-                      icon="unfold_less"
-                      showIcon
-                      label={`Hide earlier · ${chat.foldedCount} card${chat.foldedCount === 1 ? "" : "s"}`}
-                      onClick={() => setEarlierFor(null)}
-                    />
-                  )}
-                </Frame>
-              )}
-              <HistoryList
-                items={folded ? chat.history.slice(folded) : chat.history}
-                activeNodeId={chat.activeNodeId}
-                streaming={chat.streaming !== null}
-                canRetry={chat.canRetry}
-                branch={chat.branch}
-                retry={chat.retry}
-                edit={chat.edit}
-              />
-              {chat.streaming !== null && (
-                <MessageBubble
-                  streaming
-                  message={{
-                    role: "assistant",
-                    content: chat.streaming,
-                    seq: -1,
-                    created_at: "",
-                    tools: chat.streamWork?.tools,
-                    reasoning: chat.streamWork?.reasoning,
-                  }}
-                />
-              )}
-            </Frame>
           )}
+          {/* the picked card's thread, and the other recent cards' threads prerendered out of sight: switching to one
+              shows it at once */}
+          {recent.map((id) => (
+            <RecentThread
+              key={id}
+              nodeId={id}
+              active={id === chat.activeNodeId}
+              chat={chat}
+              showEarlier={earlierFor === id}
+              setEarlierFor={setEarlierFor}
+            />
+          ))}
         </Frame>
 
         {chat.error && <Text role="alert" size="s" className="chat-error" content={chat.error} />}
@@ -449,6 +443,120 @@ export function Chat({ className }: ChatProps) {
       </Frame>
       </MergeChoices>
     </Panel>
+  );
+}
+
+/* ── the recent cards, prerendered ───────────────────────────────────────────────────────────── */
+
+const RECENT = 4;
+
+/** The last RECENT cards visited, the picked one first; kept in the browser per case, so after a reload they're
+ * prerendered again from the first pick. Only cards still on the board. */
+function useRecentCards(active: string | null): string[] {
+  const projectId = useTreeStore((s) => s.project?.id ?? "");
+  const nodesById = useTreeStore((s) => s.nodesById);
+  const key = `tangent.recent-cards:${projectId}`;
+  const [recent, setRecent] = useState<string[]>([]);
+  if (active && recent[0] !== active) {
+    // the first pick picks up the list saved last time (read here, not on mount: the server has no storage)
+    let before = recent;
+    if (!recent.length) {
+      try {
+        before = JSON.parse(localStorage.getItem(key) ?? "[]") as string[];
+      } catch {
+        before = [];
+      }
+    }
+    setRecent([active, ...before.filter((id) => id !== active)].slice(0, RECENT));
+  }
+  useEffect(() => {
+    if (!projectId || !recent.length) return;
+    try {
+      localStorage.setItem(key, JSON.stringify(recent));
+    } catch {
+      // storage full or blocked: the list lasts this visit
+    }
+  }, [key, projectId, recent]);
+  return recent.filter((id) => id in nodesById);
+}
+
+type ChatState = ReturnType<typeof useChat>;
+
+/** One recent card's thread. Its history and its fetches live out here, outside the Activity, so they happen while
+ * it's hidden (a hidden Activity runs no effects); so does parsing its newest replies ahead, behind what's on screen. */
+function RecentThread({ nodeId, active, chat, showEarlier, setEarlierFor }: {
+  nodeId: string;
+  active: boolean;
+  chat: ChatState;
+  showEarlier: boolean;
+  setEarlierFor: (id: string | null) => void;
+}) {
+  const { history, foldedCount } = useThread(nodeId);
+  const own = history.findLast((item) => item.kind === "node" && item.node.id === nodeId);
+  const newest = own?.kind === "node" ? own.messages : undefined;
+  const ahead = (newest ?? []).slice(-EAGER).filter((m) => m.role === "assistant" && !m.compact).map(replyText).join("\u0000");
+  useEffect(() => {
+    if (ahead) prefetchMarkdown(ahead.split("\u0000"));
+  }, [ahead]);
+  const folded = showEarlier ? 0 : foldedCount;
+  const streaming = active && chat.streaming !== null;
+  return (
+    <Activity mode={active ? "visible" : "hidden"}>
+      {history.length === 0 ? (
+        // a card with nothing on it yet: say so quietly, and point at the field below
+        <Frame justify="center" align="center" gap="1" className="chat-empty" data-card={nodeId}>
+          <Text hierarchy="tertiary" content="Nothing here yet." />
+        </Frame>
+      ) : (
+        <Frame as="ol" gap="2" className="chat-history" data-card={nodeId} aria-live="polite" aria-busy={streaming} aria-label="Conversation">
+          {foldedCount > 0 && (
+            <Frame as="li" align="center" className="chat-earlier">
+              {folded > 0 ? (
+                <Button
+                  hierarchy="tertiary"
+                  size="s"
+                  icon="unfold_more"
+                  showIcon
+                  label={`Show earlier · ${folded} card${folded === 1 ? "" : "s"}`}
+                  onClick={() => setEarlierFor(nodeId)}
+                />
+              ) : (
+                <Button
+                  hierarchy="tertiary"
+                  size="s"
+                  icon="unfold_less"
+                  showIcon
+                  label={`Hide earlier · ${foldedCount} card${foldedCount === 1 ? "" : "s"}`}
+                  onClick={() => setEarlierFor(null)}
+                />
+              )}
+            </Frame>
+          )}
+          <HistoryList
+            items={folded ? history.slice(folded) : history}
+            activeNodeId={nodeId}
+            streaming={streaming}
+            canRetry={active && chat.canRetry}
+            branch={chat.branch}
+            retry={chat.retry}
+            edit={chat.edit}
+          />
+          {streaming && (
+            <MessageBubble
+              streaming
+              message={{
+                role: "assistant",
+                content: chat.streaming!,
+                seq: -1,
+                created_at: "",
+                tools: chat.streamWork?.tools,
+                reasoning: chat.streamWork?.reasoning,
+              }}
+            />
+          )}
+        </Frame>
+      )}
+    </Activity>
   );
 }
 
