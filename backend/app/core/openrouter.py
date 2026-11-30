@@ -81,7 +81,7 @@ async def stream_openrouter(
     model: str,
     transport: httpx.AsyncBaseTransport | None = None,
     tools: list[dict] | None = None,
-    tool_choice: str | None = None,
+    tool_choice: str | dict | None = None,
     reasoning: dict | None = None,
     exact_model: bool = False,
 ) -> AsyncIterator[dict]:

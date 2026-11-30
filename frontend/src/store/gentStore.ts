@@ -90,6 +90,8 @@ export interface GentState {
   shownNotes: GentNote[];
   /** where Gent is: the map outlines this node while he works */
   cwd: GentRef | null;
+  /** the names Gent calls cards by (name -> card id), so his words can link to the cards */
+  handles: Record<string, string>;
   busy: boolean;
   /** show the server's nudges in the work log (Settings) */
   showNudges: boolean;
@@ -102,7 +104,7 @@ export interface GentState {
   following: boolean;
 }
 
-const EMPTY: Omit<GentState, "showNudges" | "model"> = { projectId: null, turns: [], notes: [], shownNotes: [], cwd: null, busy: false, asking: null, following: false };
+const EMPTY: Omit<GentState, "showNudges" | "model"> = { projectId: null, turns: [], notes: [], shownNotes: [], cwd: null, handles: {}, busy: false, asking: null, following: false };
 
 function lastGent(turns: GentTurn[]): [GentTurn[], Extract<GentTurn, { role: "gent" }>] {
   const last = turns[turns.length - 1];
@@ -197,6 +199,8 @@ export function reduce(s: GentState, e: GentEvent): GentState {
       return s.asking?.id === e.id ? { ...s, asking: null } : s;
     case "cwd":
       return { ...s, cwd: e.ref };
+    case "handles":
+      return { ...s, handles: { ...s.handles, ...e.handles } };
     case "notes":
       return { ...s, notes: e.notes };
     case "done":
@@ -235,11 +239,11 @@ export function history(turns: GentTurn[]): GentMessage[] {
 }
 
 /** The state a stored thread replays to. */
-export function replay(events: GentEvent[], notes: GentNote[], live: boolean): Pick<GentState, "turns" | "notes" | "cwd" | "busy" | "asking"> {
+export function replay(events: GentEvent[], notes: GentNote[], live: boolean): Pick<GentState, "turns" | "notes" | "cwd" | "handles" | "busy" | "asking"> {
   const base: GentState = { ...EMPTY, showNudges: false, model: "", notes };
   const s = events.reduce(reduce, base);
   // a thread that isn't running any more but never said so (the server went down mid-run): nothing in it is still out
-  return { turns: live ? s.turns : s.turns.map(settle), notes, cwd: s.cwd, busy: live, asking: live ? s.asking : null };
+  return { turns: live ? s.turns : s.turns.map(settle), notes, cwd: s.cwd, handles: s.handles, busy: live, asking: live ? s.asking : null };
 }
 
 interface GentActions {
@@ -284,6 +288,6 @@ export const useGentStore = create<GentState & GentActions>()((set, get) => {
     },
     setNotes: (notes) => commit({ notes, shownNotes: notes }),
     setFollowing: (following) => get().following !== following && set({ following }),
-    clear: () => commit({ turns: [], notes: [], shownNotes: [], cwd: null }),
+    clear: () => commit({ turns: [], notes: [], shownNotes: [], cwd: null, handles: {} }),
   };
 });

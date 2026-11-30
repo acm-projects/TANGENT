@@ -493,15 +493,21 @@ function RunLog({ steps, recent = false }: { steps: GentStep[]; recent?: boolean
 
 const RECENT_MOVES = 12;
 
-/** A card's address in a row's words (1.2, 1.1.3, J1) set apart, so a long log can be scanned for the cards. */
+/** A card in a row's words, by its exhibit number (1.2, 1.1.3, J1) or the name Gent gave it (horse-archer-tactics),
+ * set apart, so a long log can be scanned for the cards. Name-shaped words that name no card stay plain. */
 function marked(label: string): ReactNode {
-  const parts = label.split(/(\bJ\d+\b|\b\d+(?:\.\d+)+\b)/);
-  return parts.length === 1 ? label : parts.map((part, i) => (i % 2 ? <CardLink key={i} address={part} /> : part));
+  const handles = useGentStore.getState().handles;
+  const parts = label.split(/(\bJ\d+\b|\b\d+(?:\.\d+)+\b|\b[a-z0-9]+(?:-[a-z0-9]+)*\b)/);
+  if (parts.length === 1) return label;
+  return parts.map((part, i) => (i % 2 && (EXHIBIT.test(part) || part in handles) ? <CardLink key={i} address={part} /> : part));
 }
 
-/** A card's address as a link to the card on the map, in his blue; an address with no card stays plain. */
+/** A card as a link to it on the map, in his blue: by exhibit number, or by Gent's name for it (shown as the card's
+ * title); one with no card stays plain. */
 function CardLink({ address }: { address: string }) {
-  const id = useTreeStore((s) => cardAt(selectExhibits(s), address));
+  const handle = useGentStore((s) => s.handles[address]);
+  const id = useTreeStore((s) => (handle ? (s.nodesById[handle] ? handle : undefined) : cardAt(selectExhibits(s), address)));
+  const title = useTreeStore((s) => (handle ? s.nodesById[handle]?.title : undefined));
   if (!id) return <b className="gent-addr">{address}</b>;
   return (
     <button
@@ -514,15 +520,19 @@ function CardLink({ address }: { address: string }) {
         useTreeStore.getState().setActive(id);
       }}
     >
-      {address}
+      {title ?? address}
     </button>
   );
 }
 
-/** His report's bold words: a card's address there is a link to it, like his log's. */
+const EXHIBIT = /^(J\d+|\d+(\.\d+)+)$/;
+
+/** His report: a card's address in bold, or the name he gave it in backticks, is a link to it, like his log's. */
 const REPORT_MARKDOWN = {
   strong: ({ children }: { children?: ReactNode }) =>
-    typeof children === "string" && /^(J\d+|\d+(\.\d+)+)$/.test(children) ? <CardLink address={children} /> : <strong>{children}</strong>,
+    typeof children === "string" && EXHIBIT.test(children) ? <CardLink address={children} /> : <strong>{children}</strong>,
+  code: ({ children }: { children?: ReactNode }) =>
+    typeof children === "string" && children in useGentStore.getState().handles ? <CardLink address={children} /> : <code>{children}</code>,
 };
 
 const THINK_LABEL = { quick: "Quickly thought", deep: "Thought deeply" } as const;

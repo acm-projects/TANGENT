@@ -393,6 +393,8 @@ export type GentEvent =
   /** a node Gent asked has answered (asks run in the background) */
   | { type: "answer"; address: string; id: string; preview?: string; error?: string }
   | { type: "cwd"; ref: GentRef }
+  /** the names Gent gave cards this run (name -> card id): his log and reply name cards by them */
+  | { type: "handles"; handles: Record<string, string> }
   | { type: "notes"; notes: GentNote[] }
   | { type: "tree" }
   | { type: "fork"; fork: ForkInfo & { node_id: string } }

@@ -162,6 +162,8 @@ export function toGentEvent(event: string, d: Record<string, unknown>): GentEven
       return { type: event, ...d } as GentEvent;
     case "cwd":
       return { type: "cwd", ref: d as unknown as GentRef };
+    case "handles":
+      return { type: "handles", handles: d.handles as Record<string, string> };
     case "notes":
       return { type: "notes", notes: d.notes as GentNote[] };
     case "tree":

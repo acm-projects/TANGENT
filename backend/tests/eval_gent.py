@@ -6,9 +6,11 @@
 
 Needs DATABASE_URL and OPENROUTER_API_KEY. A remote database (the team's shared RDS) only with GENT_EVAL_ALLOW_REMOTE=1:
 every case deletes its throwaway user, and with it the projects and cards it made. Each case seeds a fresh copy of
-tests/fixtures/genghis.json under a throwaway user, runs Gent for real (the Lite model drives him), and has the cards
-answer with one plain Lite request each (no research tools): Gent's structure is what's measured, not the cards'
-research. Every case appends a line to backend/eval-results.jsonl and prints its checks and the final outline."""
+tests/fixtures/genghis.json under a throwaway user, runs Gent for real (free Lite drives him), and has the cards
+answer with one plain request each on paid Lite (no research tools; the free tier took minutes per card): Gent's
+structure is what's measured, not the cards' research. His questions to the user get the option he recommended, at
+once (nobody is there to answer). Every case appends a line to backend/eval-results.jsonl and prints its checks and
+the final outline."""
 import asyncio
 import json
 import os
@@ -244,12 +246,20 @@ def test_gent(case, monkeypatch):
             requests["naming"] += 1
             return real(messages, model, **kw)
         requests["cards"] += 1
+        model, kw["exact_model"] = model.removesuffix(":free"), True  # paid: quick, and off the free day's quota
         kw.pop("tools", None)
         kw.pop("tool_choice", None)
         if messages and messages[0].get("role") == "system":
             messages = [{**messages[0], "content": messages[0]["content"] + CARD_NOTE}, *messages[1:]]
         return real(messages, model, **kw)
 
+    async def ask_user(run, questions=None):  # the user's part: the option he recommended, or the first
+        asked = tools.qmod.clean(questions)
+        said = [{"prompt": q["prompt"], "answer": q.get("recommended") or q["options"][0]["label"]} for q in asked]
+        run.told += said
+        return {"answers": said, "message": "The user answered."}
+
+    monkeypatch.setitem(tools._HANDLERS, "ask_user", ask_user)
     monkeypatch.setattr(router, "stream_openrouter", gent_llm)
     monkeypatch.setattr(nodes_router, "stream_openrouter", card_llm)
 
@@ -264,17 +274,17 @@ def test_gent(case, monkeypatch):
     run, events, before, after, outline = asyncio.run(
         _run_gent(UUID(pid), UUID(me["id"]), ids["root"], prompt))
     ctx = Ctx(before, after, ids, run, events)
-    checks = checks_of(ctx)
+    checks = {f"took it as {case.split('_')[0]}": run.scope == case.split("_")[0], **checks_of(ctx)}
     line = {"date": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": _commit(),
             "model": DEFAULT_MODEL_ID, "case": case, "passed": sum(checks.values()), "of": len(checks),
-            "checks": checks, "moves": ctx.moves, "requests": requests,
+            "checks": checks, "scope": run.scope, "moves": ctx.moves, "requests": requests,
             "seconds": round(time.monotonic() - started), "timed_out": any(e == "timeout" for e, _ in events),
             "reply": ctx.reply}
     with RESULTS.open("a") as f:
         f.write(json.dumps(line) + "\n")
 
     print(f"\n=== {case}: {prompt}\n{outline}\n--- reply: {ctx.reply}")
-    print(f"--- {ctx.moves} moves, requests {requests}, {line['seconds']}s, tools: {', '.join(ctx.tools)}")
+    print(f"--- {run.scope}, {ctx.moves} moves, requests {requests}, {line['seconds']}s, tools: {', '.join(ctx.tools)}")
     for name, ok in checks.items():
         print(f"  [{'x' if ok else ' '}] {name}")
     failed = [name for name, ok in checks.items() if not ok]
