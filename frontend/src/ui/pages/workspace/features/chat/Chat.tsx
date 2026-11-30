@@ -139,6 +139,8 @@ function HistoryList({ items, activeNodeId, streaming, canRetry, branch, retry, 
                 onRetry={canRetry && isActive && j === all.length - 1 ? retry : undefined}
                 // any question but the case's very first can be reworded onto a new branch (not mid-reply)
                 onEdit={!streaming && (item.node.parent_id || j > 0) ? edit : undefined}
+                // the picked card's newest reply is saved, parsed, among the last few cards opened
+                keepFor={isActive && j === all.length - 1 && message.role === "assistant" ? item.node.id : undefined}
               />
             ))}
           </>
