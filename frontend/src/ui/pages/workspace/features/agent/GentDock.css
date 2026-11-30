@@ -199,7 +199,9 @@
 /* Magnetic (GentDock.tsx useMagnet): a pointer nearby tugs the dock toward it, Gent leaning further than his dock,
  * and the dock swells a touch; pressed, it gives. Springs back when the pointer goes. */
 .gent-dock {
-  translate: var(--magnet-x, 0) var(--magnet-y, 0);
+  /* a slight drift; the stretch does the reaching, anchored on the far side so that side stays put */
+  translate: calc(0.25 * var(--magnet-x, 0px)) calc(0.25 * var(--magnet-y, 0px));
+  transform-origin: var(--magnet-ox, 50%) var(--magnet-oy, 50%);
   scale: 1;
   transition:
     border-radius var(--motion-spring) var(--ease-spring),
@@ -425,6 +427,9 @@
 .gent-dock [data-ui="panel"][data-component="button"].gent-send {
   width: 2rem;
   height: 2rem;
+  padding: 0;
+  place-content: center;
+  border-radius: var(--radius-full);
 }
 
 .gent-dock [data-ui="panel"][data-component="button"].gent-send {

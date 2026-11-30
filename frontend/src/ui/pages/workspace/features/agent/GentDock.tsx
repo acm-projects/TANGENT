@@ -318,6 +318,9 @@ function useMagnet(ref: React.RefObject<HTMLElement | null>, on: boolean) {
       // a slight stretch along the pull, as if the dock were drawn out toward the pointer
       el.style.setProperty("--magnet-sx", (1 + Math.abs(dx) * k * MAGNET_STRETCH).toFixed(3));
       el.style.setProperty("--magnet-sy", (1 + Math.abs(dy) * k * MAGNET_STRETCH).toFixed(3));
+      // pinned at the side away from the pointer, so only the near side reaches; kept on leave so it springs back from there
+      el.style.setProperty("--magnet-ox", `${(50 - Math.max(-1, Math.min(1, dx * 3)) * 50).toFixed(0)}%`);
+      el.style.setProperty("--magnet-oy", `${(50 - Math.max(-1, Math.min(1, dy * 3)) * 50).toFixed(0)}%`);
       el.toggleAttribute("data-magnet", k > 0);
       look(k > 0);
     };
