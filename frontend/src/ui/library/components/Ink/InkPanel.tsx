@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type ComponentProps } from "react";
-import { InkLayer } from "../../primitives/Ink/InkLayer";
+import { InkLayer, type InkTabSpec } from "../../primitives/Ink/InkLayer";
 import "./InkPanel.css";
 
 /* Gent's panel: a solid sheet of his blue ink whose edge bleeds into the page (primitives/Ink). Everything he says or
@@ -20,9 +20,11 @@ type InkPanelProps<T extends InkTag> = ComponentProps<T> & {
   inked?: boolean;
   /** a calmer uneven ink, for a large surface people read on */
   calm?: boolean;
+  /** a tab of the same ink on the top edge, part of one outline (Gent's dock: the grip that opens his chat) */
+  tab?: InkTabSpec;
 };
 
-export function InkPanel<T extends InkTag = "div">({ as, radius = 10, seed = 7, inked = true, calm = false, ref, children, ...rest }: InkPanelProps<T>) {
+export function InkPanel<T extends InkTag = "div">({ as, radius = 10, seed = 7, inked = true, calm = false, tab, ref, children, ...rest }: InkPanelProps<T>) {
   const Tag = (as ?? "div") as "div";
   const hostRef = useRef<HTMLDivElement | null>(null);
 
@@ -34,7 +36,7 @@ export function InkPanel<T extends InkTag = "div">({ as, radius = 10, seed = 7, 
 
   return (
     <Tag {...(rest as ComponentProps<"div">)} ref={setRef} data-component="ink-panel" data-inked={inked}>
-      <InkLayer seed={seed} radius={radius} calm={calm} inked={inked} />
+      <InkLayer seed={seed} radius={radius} calm={calm} inked={inked} tab={tab} />
       {children}
     </Tag>
   );

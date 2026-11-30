@@ -62,6 +62,7 @@ export function GentDock() {
   // At rest he waits half under the board's edge (GentDock.css); pointing lifts him a little, and only a click (or
   // keyboard focus) brings the pill up to type in. His work, questions and a stop or failure bring it up on their own.
   const mode: Mode = chatOpen ? "chat" : focused || text || busy || asking || said ? "pill" : "circle";
+  const gripShown = hovered && mode !== "circle"; // only while the mouse is on the dock (focus alone leaves it hidden)
   const panelRef = useRef<HTMLElement>(null);
   // the pill shows his status (or how it ended) in place of the field until you go to type
   const showing = mode === "pill" && !focused && !text ? (busy ? "status" : said ? "ended" : null) : null;
@@ -154,6 +155,7 @@ export function GentDock() {
         calm={mode === "chat"}
         radius={mode === "chat" ? 14 : 20}
         seed={5}
+        tab={{ width: 64, height: 12, radius: 7, fillet: 5, shown: gripShown }}
         className="gent-dock"
         data-mode={mode}
         data-state={asking ? "waiting" : busy ? "working" : outcome ? outcome.kind : "idle"}
@@ -164,22 +166,21 @@ export function GentDock() {
         onBlur={(e: FocusEvent) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocused(false)}
         onClick={onClick}
       >
-        {/* a tab of the same ink on the dock's top edge, merged with it into one shape: click it to open or close
-            the chat */}
-        {/* always mounted, so leaving the dock fades it out (the dock turns back into the circle at once) */}
-        {(
-          <InkPanel as="div" inked={home} radius={11} seed={9} className="gent-grip-tab" data-shown={(hovered && mode !== "circle") || undefined}>
-            <button
-              type="button"
-              className="gent-grip"
-              tabIndex={hovered && mode !== "circle" ? 0 : -1}
-              aria-label={chatOpen ? "Close Gent's conversation" : "Open Gent's conversation"}
-              onClick={() => setChatOpen(!chatOpen)}
-            >
-              <Icon icon={chatOpen ? "keyboard_arrow_down" : "keyboard_arrow_up"} size="s" />
-            </button>
-          </InkPanel>
-        )}
+        {/* the grip on the dock's top edge, one shape with it: in his ink the dock's own outline grows the tab (the
+            tab prop above); on paper the tab is drawn here. Click it to open or close the chat. Always mounted, so
+            leaving the dock sinks it back (the dock turns back into the circle at once) */}
+        <div className="gent-grip-tab" data-inked={home} data-shown={gripShown || undefined}>
+          <span className="gent-grip-paper" aria-hidden />
+          <button
+            type="button"
+            className="gent-grip"
+            tabIndex={gripShown ? 0 : -1}
+            aria-label={chatOpen ? "Close Gent's conversation" : "Open Gent's conversation"}
+            onClick={() => setChatOpen(!chatOpen)}
+          >
+            <Icon icon={chatOpen ? "keyboard_arrow_down" : "keyboard_arrow_up"} size="s" />
+          </button>
+        </div>
         {/* the chat's top: unrolls upward above the pill row (Q3); hidden and out of the tab order otherwise */}
         <div className="gent-dock-top" inert={!chatOpen}>
           <div className="gent-dock-top-inner">

@@ -70,33 +70,84 @@ function loopNoise(seed: number, low: number, high: number, amp: number) {
   };
 }
 
-/** points with outward normals round a rounded rectangle, by arc length, starting at the top left */
-export function perimeter(w: number, h: number, radius: number, step: number): PerimeterPt[] {
+/** A tab rising from the middle of the top edge, part of the same outline: `height` is how far it rises now (it
+ * grows and sinks), `full` its height when shown; `radius` rounds its top corners, `fillet` the concave joins. */
+export type InkTab = { width: number; height: number; full: number; radius: number; fillet: number };
+
+type Seg = { len: number; vlen: number; at(u: number): number[] };
+
+/** the top edge with the tab in it, left to right: straight, the tab's seven pieces, straight. null if the box is too
+ * narrow for the tab. */
+function topWithTab(w: number, r: number, tab: InkTab): Seg[] | null {
+  const tw = Math.min(tab.width, w - 2 * r - 2 * tab.fillet);
+  if (tw <= 0) return null;
+  // its lengths at full height: the noise is laid out by these, so the rest of the edge keeps its teeth still while the
+  // tab grows (by true arc length, the whole edge's teeth would crawl round as it rose)
+  const lengths = (h: number) => {
+    const f = Math.min(tab.fillet, h / 2), rt = Math.min(tab.radius, h - f, tw / 2);
+    return { f, rt, side: h - f - rt, top: tw - 2 * rt };
+  };
+  const now = lengths(Math.max(0, tab.height)), full = lengths(tab.full);
+  const q = Math.PI / 2, a = (w - tw) / 2, b = a + tw, th = Math.max(0, tab.height);
+  const { f, rt } = now;
+  // a concave arc's outward normal points at its centre; a convex one's away from it
+  const concave = (cx: number, cy: number, a0: number, dir: number) => (u: number) => {
+    const t = a0 + (dir * u) / (f || 1);
+    return [cx + f * Math.cos(t), cy + f * Math.sin(t), -Math.cos(t), -Math.sin(t)];
+  };
+  const convex = (cx: number, cy: number, a0: number) => (u: number) => {
+    const t = a0 + u / (rt || 1);
+    return [cx + rt * Math.cos(t), cy + rt * Math.sin(t), Math.cos(t), Math.sin(t)];
+  };
+  const flat = a - r - f, flatFull = a - r - full.f;
+  return [
+    { len: flat, vlen: flatFull, at: (u) => [r + u, 0, 0, -1] },
+    { len: q * f, vlen: q * full.f, at: concave(a - f, -f, q, -1) },
+    { len: now.side, vlen: full.side, at: (u) => [a, -f - u, -1, 0] },
+    { len: q * rt, vlen: q * full.rt, at: convex(a + rt, -th + rt, Math.PI) },
+    { len: now.top, vlen: full.top, at: (u) => [a + rt + u, -th, 0, -1] },
+    { len: q * rt, vlen: q * full.rt, at: convex(b - rt, -th + rt, -q) },
+    { len: now.side, vlen: full.side, at: (u) => [b, -th + rt + u, 1, 0] },
+    { len: q * f, vlen: q * full.f, at: concave(b + f, -f, Math.PI, -1) },
+    { len: flat, vlen: flatFull, at: (u) => [b + f + u, 0, 0, -1] },
+  ];
+}
+
+/** points with outward normals round a rounded rectangle (with an optional tab on top), by arc length, starting at
+ * the top left */
+export function perimeter(w: number, h: number, radius: number, step: number, tab?: InkTab | null): PerimeterPt[] {
   const r = Math.max(0, Math.min(radius, w / 2, h / 2));
   const q = Math.PI / 2;
   const arc = (cx: number, cy: number, a0: number) => (u: number) => {
     const a = a0 + u / (r || 1);
     return [cx + r * Math.cos(a), cy + r * Math.sin(a), Math.cos(a), Math.sin(a)];
   };
-  const segs: { len: number; at(u: number): number[] }[] = [
-    { len: w - 2 * r, at: (u) => [r + u, 0, 0, -1] },
-    { len: q * r, at: arc(w - r, r, -q) },
-    { len: h - 2 * r, at: (u) => [w, r + u, 1, 0] },
-    { len: q * r, at: arc(w - r, h - r, 0) },
-    { len: w - 2 * r, at: (u) => [w - r - u, h, 0, 1] },
-    { len: q * r, at: arc(r, h - r, q) },
-    { len: h - 2 * r, at: (u) => [0, h - r - u, -1, 0] },
-    { len: q * r, at: arc(r, r, Math.PI) },
+  const plain = (len: number, at: (u: number) => number[]): Seg => ({ len, vlen: len, at });
+  const segs: Seg[] = [
+    ...((tab && topWithTab(w, r, tab)) || [plain(w - 2 * r, (u) => [r + u, 0, 0, -1])]),
+    plain(q * r, arc(w - r, r, -q)),
+    plain(h - 2 * r, (u) => [w, r + u, 1, 0]),
+    plain(q * r, arc(w - r, h - r, 0)),
+    plain(w - 2 * r, (u) => [w - r - u, h, 0, 1]),
+    plain(q * r, arc(r, h - r, q)),
+    plain(h - 2 * r, (u) => [0, h - r - u, -1, 0]),
+    plain(q * r, arc(r, r, Math.PI)),
   ];
   const total = segs.reduce((s, g) => s + g.len, 0);
+  const vtotal = segs.reduce((s, g) => s + g.vlen, 0);
   const n = Math.max(24, Math.round(total / step));
   const pts: PerimeterPt[] = [];
   for (let i = 0; i < n; i++) {
     let d = (i / n) * total;
-    let j = 0;
-    while (j < segs.length - 1 && d > segs[j]!.len) d -= segs[j++]!.len;
-    const [x, y, nx, ny] = segs[j]!.at(Math.min(d, segs[j]!.len)) as [number, number, number, number];
-    pts.push({ x, y, nx, ny, t: i / n });
+    let j = 0, v = 0;
+    while (j < segs.length - 1 && d > segs[j]!.len) {
+      d -= segs[j]!.len;
+      v += segs[j++]!.vlen;
+    }
+    const g = segs[j]!, u = Math.min(d, g.len);
+    const [x, y, nx, ny] = g.at(u) as [number, number, number, number];
+    // t (where the noise is read) by the lengths at the tab's full height: equal to i / n without a tab
+    pts.push({ x, y, nx, ny, t: (v + (g.len ? (u / g.len) * g.vlen : 0)) / vtotal });
   }
   return pts;
 }
@@ -110,9 +161,9 @@ const offsetEdge = (pts: PerimeterPt[], offset: number, noise: (t: number) => nu
 /** The shape and its bleed as data, so the same edge draws still, or at any moment of its sway. `lite`: the
  * solid toothed shape only, on a coarser perimeter (no fibres, flecks or creep): cheap enough to rebuild every
  * frame while the shape is changing size. */
-export function edgeOf(w: number, h: number, radius: number, kind: InkKind, seed: number, fill: string, lite = false): Edge {
+export function edgeOf(w: number, h: number, radius: number, kind: InkKind, seed: number, fill: string, lite = false, tab?: InkTab | null): Edge {
   const cfg = J;
-  const pts = perimeter(w, h, radius, lite ? 1.5 : 0.5);
+  const pts = perimeter(w, h, radius, lite ? 1.5 : 0.5, tab);
   const rand = rng(seed * 19);
   const half = 1.5;
   const tooth = loopNoise(seed, 90, 200, cfg.tooth * 2.2);
@@ -362,6 +413,7 @@ export class InkSurface {
   private patterns: { tex: object; blotch: CanvasPattern | null; grain: CanvasPattern | null } | null = null;
   private w = 0;
   private dpr = 1;
+  private lift = 0; // how far the canvas reaches above the box, for a tab
   /** how much of an outline is drawn on: 1 settled, 0 none (Gent's arrival draws it from the top centre) */
   drawn = 1;
   /** a lite build (the shape only), and when the fibres of the full build after it started fading in */
@@ -379,19 +431,22 @@ export class InkSurface {
     this.offset = rng(seed * 5)() * 300;
   }
 
-  /** (Re)shape to a box of w × h CSS px with corner radius r. `scale` is any CSS zoom the canvas sits under.
-   * `lite` while the box is resizing (the solid shape only); a full build after a lite one fades the fibres in. */
-  build(w: number, h: number, r: number, scale = 1, lite = false) {
+  /** (Re)shape to a box of w × h CSS px with corner radius r, and a tab rising from its top edge. `scale` is any CSS
+   * zoom the canvas sits under. `lite` while the box is resizing (the solid shape only); a full build after a lite one
+   * fades the fibres in. */
+  build(w: number, h: number, r: number, scale = 1, lite = false, tab?: InkTab | null) {
     if (w < 1 || h < 1) return;
     const dpr = Math.min(3, (window.devicePixelRatio || 1) * scale);
     const pad = this.pad;
+    // the canvas reaches up past the box by the tab's height, so the tab is inside it
+    const lift = (this.lift = Math.ceil(Math.max(0, tab?.height ?? 0)));
     this.w = w;
     this.dpr = dpr;
-    const W = Math.ceil((w + pad * 2) * dpr), H = Math.ceil((h + pad * 2) * dpr);
+    const W = Math.ceil((w + pad * 2) * dpr), H = Math.ceil((h + pad * 2 + lift) * dpr);
     Object.assign(this.canvas, { width: W, height: H });
-    Object.assign(this.canvas.style, { width: `${w + pad * 2}px`, height: `${h + pad * 2}px`, left: `${-pad}px`, top: `${-pad}px` });
+    Object.assign(this.canvas.style, { width: `${w + pad * 2}px`, height: `${h + pad * 2 + lift}px`, left: `${-pad}px`, top: `${-pad - lift}px` });
     const colors = inkColors();
-    this.edge = edgeOf(w, h, Math.min(r, h / 2), this.kind, this.seed, this.kind === "fill" ? colors.fill : colors.line, lite);
+    this.edge = edgeOf(w, h, Math.min(r, h / 2), this.kind, this.seed, this.kind === "fill" ? colors.fill : colors.line, lite, tab);
     this.fibresFrom = lite ? Infinity : this.lite ? performance.now() : 0;
     this.lite = lite;
     const pts = this.edge.pts;
@@ -406,7 +461,7 @@ export class InkSurface {
     this.live = layer(this.live);
     if (lite) return; // the shape alone is drawn straight into the live layer
     const bc = this.base.getContext("2d")!;
-    bc.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr);
+    bc.setTransform(dpr, 0, 0, dpr, pad * dpr, (pad + lift) * dpr);
     drawEdge(bc, this.edge, 0, "still");
   }
 
@@ -418,13 +473,13 @@ export class InkSurface {
   render(ms: number) {
     const e = this.edge, live = this.live, base = this.base;
     if (!e || !live || !base) return;
-    const { dpr, pad } = this;
+    const { dpr, pad, lift } = this;
     const still = reducedMotion();
     const t = still ? 0 : inkSeconds(ms);
     const lc = live.getContext("2d")!;
     lc.setTransform(1, 0, 0, 1, 0, 0);
     lc.clearRect(0, 0, live.width, live.height);
-    lc.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr);
+    lc.setTransform(dpr, 0, 0, dpr, pad * dpr, (pad + lift) * dpr);
     const drawn = this.kind === "fill" ? 1 : Math.max(0, Math.min(1, this.drawn));
     // the fibres fade in over FIBRE_FADE_MS after a resize settles, so the full edge doesn't pop in
     const fibres = this.lite ? 0 : Math.min(1, (performance.now() - this.fibresFrom) / FIBRE_FADE_MS);
@@ -435,12 +490,12 @@ export class InkSurface {
         lc.drawImage(base, 0, 0);
         lc.globalAlpha = 1;
       }
-      lc.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr);
+      lc.setTransform(dpr, 0, 0, dpr, pad * dpr, (pad + lift) * dpr);
       drawEdge(lc, { ...e, hairs: [], specks: [], halos: [] }, 0); // the solid shape, at full strength
     } else if (drawn >= 1) {
       lc.setTransform(1, 0, 0, 1, 0, 0);
       lc.drawImage(base, 0, 0);
-      lc.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr);
+      lc.setTransform(dpr, 0, 0, dpr, pad * dpr, (pad + lift) * dpr);
       drawEdge(lc, e, t, "moving");
     } else if (drawn > 0) {
       // drawn on from the impact, both ways round, led by a bead of ink at each end, after a splash
