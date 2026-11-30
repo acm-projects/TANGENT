@@ -491,7 +491,14 @@ export class InkSurface {
         lc.globalAlpha = 1;
       }
       lc.setTransform(dpr, 0, 0, dpr, pad * dpr, (pad + lift) * dpr);
+      // while it moves the edge has no fibres (too dear per frame): a soft blur of ink round it stands in for them, and
+      // fades as the real ones fade in
+      const [r, g, b] = hexToRgb(e.fill);
+      lc.shadowColor = `rgb(${r} ${g} ${b} / ${0.6 * (1 - fibres)})`;
+      lc.shadowBlur = 3 * dpr; // device px: the transform doesn't scale it
       drawEdge(lc, { ...e, hairs: [], specks: [], halos: [] }, 0); // the solid shape, at full strength
+      lc.shadowColor = "transparent";
+      lc.shadowBlur = 0;
     } else if (drawn >= 1) {
       lc.setTransform(1, 0, 0, 1, 0, 0);
       lc.drawImage(base, 0, 0);

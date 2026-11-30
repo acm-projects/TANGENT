@@ -1035,7 +1035,7 @@
 /* the arrow: a hit area taller than the tab, centred on it; it fades in with the tab */
 .gent-dock .gent-grip {
   position: absolute;
-  inset: -5px 0 auto;
+  inset: calc((16px - 1.56rem) / 2) 0 auto; /* centred on the 16px tab */
   display: grid;
   place-items: center;
   height: 1.56rem;
