@@ -1008,8 +1008,7 @@
   border: 0;
   background: none;
   color: var(--dock-soft);
-  cursor: grab;
-  touch-action: none;
+  cursor: pointer;
   transition: color var(--motion-fast) var(--ease-out);
 }
 
@@ -1024,8 +1023,4 @@
 
 .gent-dock .gent-grip:is(:hover, :focus-visible) [data-ui="icon"] {
   translate: 0 -2px;
-}
-
-.gent-dock .gent-grip:active {
-  cursor: grabbing;
 }

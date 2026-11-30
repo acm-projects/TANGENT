@@ -164,8 +164,8 @@ export function GentDock() {
         onBlur={(e: FocusEvent) => !e.currentTarget.contains(e.relatedTarget as Node) && setFocused(false)}
         onClick={onClick}
       >
-        {/* a tab of the same ink on the dock's top edge, merged with it into one shape: click it, or drag up to open
-            the chat and down to close it */}
+        {/* a tab of the same ink on the dock's top edge, merged with it into one shape: click it to open or close
+            the chat */}
         {/* always mounted, so leaving the dock fades it out (the dock turns back into the circle at once) */}
         {(
           <InkPanel as="div" inked={home} radius={11} seed={9} className="gent-grip-tab" data-shown={(hovered && mode !== "circle") || undefined}>
@@ -175,17 +175,6 @@ export function GentDock() {
               tabIndex={hovered && mode !== "circle" ? 0 : -1}
               aria-label={chatOpen ? "Close Gent's conversation" : "Open Gent's conversation"}
               onClick={() => setChatOpen(!chatOpen)}
-              onPointerDown={(e) => {
-                const y = e.clientY;
-                const move = (m: globalThis.PointerEvent) => {
-                  if (Math.abs(m.clientY - y) < 12) return;
-                  setChatOpen(m.clientY < y);
-                  off();
-                };
-                const off = () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", off));
-                window.addEventListener("pointermove", move);
-                window.addEventListener("pointerup", off);
-              }}
             >
               <Icon icon={chatOpen ? "keyboard_arrow_down" : "keyboard_arrow_up"} size="s" />
             </button>
