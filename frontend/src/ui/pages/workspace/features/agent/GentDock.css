@@ -962,21 +962,21 @@
 }
 
 /* the grip: a tab centred on the dock's top edge, one shape with it. In his ink the dock's own outline grows it
- * (InkPanel's tab: 64 × 12px, corners 7, concave joins 5); on paper .gent-grip-paper draws it to the same sizes. It
+ * (InkPanel's tab: 64 × 16px, corners 7, concave joins 5); on paper .gent-grip-paper draws it to the same sizes. It
  * rises on the spring while the mouse is on the dock and sinks back under gravity (ease-in). */
 .gent-dock .gent-grip-tab {
   position: absolute;
-  top: -12px;
+  top: -16px;
   left: 50%;
   z-index: 3; /* above the dock's own rows, so nothing of theirs paints over the tab */
   translate: -50% 0;
   width: 64px;
-  height: 12px;
+  height: 16px;
   pointer-events: none;
 }
 
 /* paper: a tab of the dock's paper whose sides curve out into its top edge. The paper dock has a 1px border, which
- * the tab's top (-12px, from inside it) doesn't count: so it sits 1px higher, down to the border's inner edge,
+ * the tab's top (-16px, from inside it) doesn't count: so it sits 1px higher, down to the border's inner edge,
  * covering the border there. Hidden, it is dropped into the dock with its clip moved down by as much, so the cut
  * stays on the dock's edge and the tab sinks out of sight behind it. */
 .gent-dock .gent-grip-paper {
@@ -986,8 +986,8 @@
   border-bottom: 0;
   border-radius: 7px 7px 0 0;
   background: var(--texture-grain), var(--color-surface);
-  clip-path: inset(0 -8px 14px -8px); /* top below bottom: nothing shows */
-  translate: 0 14px;
+  clip-path: inset(0 -8px 18px -8px); /* top below bottom: nothing shows */
+  translate: 0 18px;
   transition:
     translate var(--motion-base) cubic-bezier(0.5, 0, 0.9, 0.5),
     clip-path var(--motion-base) cubic-bezier(0.5, 0, 0.9, 0.5);
@@ -1035,7 +1035,7 @@
 /* the arrow: a hit area taller than the tab, centred on it; it fades in with the tab */
 .gent-dock .gent-grip {
   position: absolute;
-  inset: -7px 0 auto;
+  inset: -5px 0 auto;
   display: grid;
   place-items: center;
   height: 1.56rem;

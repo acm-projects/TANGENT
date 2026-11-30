@@ -155,7 +155,7 @@ export function GentDock() {
         calm={mode === "chat"}
         radius={mode === "chat" ? 14 : 20}
         seed={5}
-        tab={{ width: 64, height: 12, radius: 7, fillet: 5, shown: gripShown }}
+        tab={{ width: 64, height: 16, radius: 7, fillet: 5, shown: gripShown }}
         className="gent-dock"
         data-mode={mode}
         data-state={asking ? "waiting" : busy ? "working" : outcome ? outcome.kind : "idle"}
