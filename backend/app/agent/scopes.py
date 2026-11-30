@@ -1,18 +1,33 @@
-"""What kind of task Gent is on, picked by his first move (set_scope, forced): an edit of the tree, an expansion of one
-card, or a full research task. The scope sets his prompt, the tools he may call, the nudges that steer him and his
+"""What kind of task Gent is on, picked by his first move (set_scope, forced): finding something in the tree, an edit of
+the tree, an expansion of one card, or a full research task. The scope sets his prompt, the tools he may call, the nudges that steer him and his
 move budget, so a small model isn't handed the whole research procedure to delete three empty cards.
 
 The prompts' shared tail (where he is, his Field Notes) and the research prompt live in router.py."""
 
 from dataclasses import dataclass
 
-ORDER = ("edit", "expand", "research")  # he may widen the scope mid-task (set_scope again), never narrow it
+ORDER = ("find", "edit", "expand", "research")  # he may widen the scope mid-task (set_scope again), never narrow it
 
 LOOK = {"cd", "ls", "cat", "tree", "search", "selected"}
+FIND_TOOLS = LOOK | {"set_scope"}
 NOTES = {"todo_add", "todo_tick", "todo_edit", "todo_delete", "get_todo"}
 EDIT_TOOLS = LOOK | NOTES | {"rm", "merge", "branch", "tag", "set_scope"}
 EXPAND_TOOLS = LOOK | NOTES | {"rm", "branch", "tag", "ask", "bulk_ask", "wait", "answer_question", "think",
                                "sources", "search_sources", "set_scope"}
+
+# a Lite model asked "which node has the word sigma in it?" read all ten cards one by one before it thought of search
+FIND_PROMPT = """You are Gent, a co-worker inside Tangent. The project is a tree of cards (conversations). This task \
+is a question about what the tree already holds: which card says something, where a topic is, what was done. Answer \
+it from the tree: no new research, no questions to cards, no changes.
+
+1. Search first. search(query) reads every card's title, summary and conversation at once, so never read cards one \
+by one to look for a word or topic. Search the key word and, in the same turn, its likely variants (spelling, plural, \
+a synonym, the full name of an abbreviation).
+2. Read only the hits you need to answer (cat), or use tree() when the question is about the tree's shape.
+3. Reply in one or two sentences with the answer, naming the cards. If nothing matches, say so plainly and what you \
+searched for.
+
+If the question turns out to need new research, call set_scope again."""
 
 EDIT_PROMPT = """You are Gent, a co-worker inside Tangent. The project is a tree of cards (conversations). This task \
 changes the tree itself: no new research, no questions to cards.
@@ -62,6 +77,8 @@ class Scope:
 
 
 SCOPES = {
+    "find": Scope(FIND_PROMPT, frozenset(FIND_TOOLS), frozenset(), frozenset(), max_moves=12, min_generations=0,
+                  plan_first=False),
     "edit": Scope(EDIT_PROMPT, frozenset(EDIT_TOOLS), frozenset(), frozenset({"still_asking", "too_long"}),
                   max_moves=30, min_generations=0, plan_first=False),
     "expand": Scope(EXPAND_PROMPT, frozenset(EXPAND_TOOLS), frozenset({"check_in", "shallow"}),
@@ -81,6 +98,8 @@ SET_SCOPE = {"type": "function", "function": {
                    "(edit -> expand -> research) when it turns out bigger.",
     "parameters": {"type": "object", "properties": {
         "kind": {"type": "string", "enum": list(ORDER), "description": (
+            "find: a question about what the tree already holds, answered from it (which card mentions a word, where "
+            "a topic is, what was done). "
             "edit: change the tree itself, no new research (delete, merge, tag, tidy, move cards). "
             "expand: research more under one existing card or topic already in the tree (expand on, look into, dig "
             "into). research: a new question about the world that needs its own investigation (which is better, who "

@@ -628,6 +628,15 @@ def test_a_scope_limits_the_tools_and_only_research_needs_a_plan_first(gent):
     assert "widened, not narrowed" in gent.call("set_scope", kind="edit", goal="less")["error"]
 
 
+def test_a_find_only_looks_and_can_widen(gent):
+    assert gent.call("set_scope", kind="find", goal="which card says x")["scope"] == "find"
+    assert "error" not in gent.call("ls")  # looking is allowed
+    for name, args in (("rm", {"target": "1.1"}), ("ask", {"card": "1.1", "question": "q"}),
+                       ("todo_add", {"tasks": ["t"]})):
+        assert "isn't part of this task (find)" in gent.call(name, **args)["error"]
+    assert gent.call("set_scope", kind="research", goal="look it up")["scope"] == "research"
+
+
 def test_an_expand_moves_to_its_card_and_starts_there(gent):
     out = gent.call("set_scope", kind="expand", goal="more on b", target="1.2")
     assert out["scope"] == "expand" and gent.run.cwd == "b" and gent.run.home == "b"
