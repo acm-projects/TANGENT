@@ -20,6 +20,7 @@
   justify-content: space-between;
   align-items: center;
   width: var(--space-rail);
+  z-index: 1; /* over the panel paper that slides out from under it */
   padding-block: var(--space-4);
   box-shadow: var(--shadow-wear), var(--shadow-rail);
   pointer-events: none;
@@ -46,6 +47,20 @@
 /* Share and Settings: small cards level with their tiles */
 .toolbar-slot:is([data-panel="share"], [data-panel="settings"]) {
   align-self: end;
+}
+
+/* Search and Sources: one sheet tucked under the rail, its paper running on beneath the leather (the gap and the
+ * rail's width taken back); the rail sits above it and casts its shadow onto it */
+.toolbar-slot:is([data-panel="search"], [data-panel="sources"]) {
+  margin-left: calc(-1 * (var(--space-rail) + var(--space-2)));
+}
+
+.toolbar-slot:is([data-panel="search"], [data-panel="sources"]) .toolbar-panel {
+  margin-left: 0;
+}
+
+.toolbar-slot:is([data-panel="search"], [data-panel="sources"]) .toolbar-panel > [data-ui="frame"] {
+  padding-left: calc(var(--space-rail) + var(--space-6));
 }
 
 .toolbar-rail > * {
@@ -121,31 +136,6 @@
   display: none;
 }
 
-/* The open tool is pinned to its panel: a red pin drops in beside its tile (red,
- * since the panel beside it is connected to it). */
-.toolbar-tile[aria-pressed="true"]::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: -0.65rem;
-  width: 0.45rem;
-  height: 0.45rem;
-  translate: 0 -50%;
-  border-radius: var(--radius-full);
-  background: var(--texture-pin), var(--color-string);
-  box-shadow: var(--shadow-pin);
-  animation: pop-in var(--motion-spring) var(--ease-spring) backwards;
-  /* a translate, so it starts above the -50% that centres the dot */
-  --pop-from: 0 -200%;
-  --pop-scale: 2;
-  --pop-rotate: 0deg;
-}
-
-.toolbar-tile[data-tip="left"][aria-pressed="true"]::after {
-  right: auto;
-  left: -0.65rem;
-}
-
 /* a tile tips as it lifts, like a card nudged on the board */
 [data-ui="panel"][data-component="button"].toolbar-tile:not([data-material="leather"]):hover:not(:disabled, :active) {
   rotate: -4deg;
@@ -163,15 +153,29 @@
 
 /* Sources: a full-height column beside the rail */
 .sources {
-  width: 20rem;
-  overflow-y: auto;
+  width: calc(20rem + var(--space-rail));
 }
 
 /* Search: the same column, its results scrolling under the field */
 .search {
-  width: 22rem;
+  width: calc(22rem + var(--space-rail));
   max-height: calc(100dvh - 2 * var(--space-4));
+}
+
+/* the paper stays put and its contents scroll inside it: with the panel itself the scroll box, its torn paper
+ * (an absolute ::before) scrolled away with the contents and left them spilling over the board */
+.toolbar-panel:is(.search, .sources) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.toolbar-panel:is(.search, .sources) > [data-ui="frame"] {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-6);
 }
 
 .search-results {
@@ -421,7 +425,7 @@
 
 .share-invite,
 .search-field {
-  flex: 1;
+  flex: none;
   min-width: 0;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-lg);
