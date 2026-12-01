@@ -164,12 +164,6 @@
   --pop-scale: 0.94;
 }
 
-/* A debate card's part of the thread: its "Enter the courtroom" bar sticks to the top of the sheet while you read
- * that part, and goes with it when the next card's part scrolls up (sticky inside its own section). */
-.chat-history > li.chat-debate-section {
-  content-visibility: visible; /* a sticky child needs its section laid out */
-}
-
 .chat-court-bar {
   position: sticky;
   /* below the scroll's top fade (.chat-scroll's mask): a mask can't be layered under, so the bar stays clear of it */
@@ -256,13 +250,6 @@
   padding: var(--space-8);
   text-align: center;
   text-wrap: balance;
-}
-
-/* A long thread only lays out and paints what's near the screen; `auto` keeps each message's last real size, so
- * scrolling and the pin-to-bottom stay steady. */
-.chat-history > li {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 6rem;
 }
 
 /* A short conversation sits at the bottom, like any chat. Done with a leading
