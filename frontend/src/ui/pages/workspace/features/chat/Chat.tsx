@@ -79,6 +79,9 @@ type HistoryListProps = {
   edit: (nodeId: string, seq: number, content: string) => Promise<boolean>;
 };
 
+/** sent on the scroller to let go of the bottom (searchHighlight.ts, jumping to a hit) */
+export const UNPIN = "chat-unpin";
+
 /** messages of the picked card mounted at once: about what fits in view at the bottom */
 const EAGER = 4;
 
@@ -264,20 +267,37 @@ export function Chat({ className }: ChatProps) {
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
-    // Messages settle to their real height after this (maths and fonts load late), so stay pinned to the
-    // bottom as the list grows, until the user scrolls up to read.
+    // Messages settle to their real height after this (placeholders mounting, replies formatting, maths and fonts
+    // loading), so stay pinned to the bottom as the list grows, until the reader scrolls up. Only the reader unpins
+    // it, by wheel, touch, keys, the scrollbar or a search jump: reading "above the bottom" off a scroll event let
+    // go too, since the event for the pin's own jump arrives after the messages above have grown.
     let pinned = true;
-    const onScroll = () => (pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 8);
+    const unpin = () => (pinned = false);
+    const onWheel = (e: Event) => (e as WheelEvent).deltaY < 0 && unpin();
+    const onKey = (e: Event) => ["ArrowUp", "PageUp", "Home"].includes((e as KeyboardEvent).key) && unpin();
+    const onPointer = (e: Event) => e.target === el && unpin(); // on the scroller itself: its scrollbar
+    // back at the bottom, it pins again
+    const onScroll = () => {
+      if (el.scrollHeight - el.scrollTop - el.clientHeight < 8) pinned = true;
+    };
     // the picked card's list (the other recent cards' are in the scroller too, hidden)
     const list = el.querySelector(`:scope > [data-card="${CSS.escape(chat.activeNodeId ?? "")}"]`) ?? el.firstElementChild;
     const grow = new ResizeObserver(() => {
       if (pinned) el.scrollTop = el.scrollHeight;
     });
     if (list) grow.observe(list);
-    el.addEventListener("scroll", onScroll, { passive: true });
+    const listeners: [string, (e: Event) => void][] = [
+      ["scroll", onScroll],
+      ["wheel", onWheel],
+      ["touchmove", unpin],
+      ["keydown", onKey],
+      ["pointerdown", onPointer],
+      [UNPIN, unpin],
+    ];
+    for (const [type, fn] of listeners) el.addEventListener(type, fn, { passive: true });
     return () => {
       grow.disconnect();
-      el.removeEventListener("scroll", onScroll);
+      for (const [type, fn] of listeners) el.removeEventListener(type, fn);
     };
   }, [scrollKey, chat.activeNodeId]);
 

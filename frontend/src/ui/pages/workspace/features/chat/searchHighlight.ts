@@ -7,7 +7,7 @@ const NAME = "search-hit";
  * rendered text, so markdown and maths are untouched), and the first one on the picked card scrolled into view.
  * Only while the search is open; `key` changes as the thread loads (or a merge page flips), so new text is marked
  * too. The scroll happens once per search per card, not on every re-mark: a reply landing mustn't pull the reader
- * back up. It's instant, which also unpins the thread from the bottom (a smooth scroll lost to the pin). */
+ * back up. It unpins the thread from the bottom first, so the pin doesn't pull it back down. */
 export function useSearchHighlight(scroller: HTMLElement | null, activeNodeId: string | null, key: string) {
   const query = useTreeStore((s) => s.search?.query.trim() ?? "");
   const scrolledFor = useRef("");
@@ -34,6 +34,7 @@ export function useSearchHighlight(scroller: HTMLElement | null, activeNodeId: s
     const target = own ?? ranges[0];
     if (target && scrolledFor.current !== `${query}|${activeNodeId}`) {
       scrolledFor.current = `${query}|${activeNodeId}`;
+      scroller.dispatchEvent(new Event("chat-unpin")); // Chat.tsx's UNPIN: the thread stays where the hit is
       target.startContainer.parentElement?.scrollIntoView({ block: "center" });
     }
     return () => void CSS.highlights.delete(NAME);
