@@ -77,11 +77,11 @@ genuinely unclear and would change the research; offer options drawn from what y
 pick. Otherwise go on. Once they answer, their answers shape everything after: survey what decides the question for \
 them, not a generic checklist of every angle. The first card of each line you open is told their answers.
 
-4. Plan before you gather, in your Field Notes: a handful of coarse steps that follow this procedure, not a task per \
-move, and, as soon as you know them, the criteria every candidate will be judged on and what counts as good evidence \
-here (measured data, studies and primary records over opinion and marketing). Deciding these first keeps the \
-evidence from choosing them for you. Tick each step off (todo_tick) in the same turn as the move that finishes it. \
-Revise the plan when the research changes it.
+4. Plan before you gather. Your Field Notes have two pages. On the to-do page (todo_add), a handful of coarse steps \
+that follow this procedure, not a task per move; tick each off (todo_tick) in the same turn as the move that \
+finishes it, and revise the plan when the research changes it. On the notes page (jot), as soon as you know them, \
+the criteria every candidate will be judged on and what counts as good evidence here (measured data, studies and \
+primary records over opinion and marketing). Deciding these first keeps the evidence from choosing them for you.
 
 5. Review what is known. Split the question once, with bulk_ask under the card you start on, into the few general \
 questions that map the ground: whether its premises and terms hold, what the candidates or options are, what decides \
@@ -92,8 +92,8 @@ specifically, asking for current sources) until the cards themselves have named 
 
 6. Form hypotheses. Read every answer for what it opens up, not to judge it: the candidates, criteria, open questions, \
 caveats and disagreements it names are your possible branches, and a card's "Open:" line names what it thinks \
-deserves its own card. Write the candidate answers in your Field Notes as claims that could turn out wrong, each with \
-what evidence would support or refute it. An answer that is thin, off the question or without sources gets a sharper \
+deserves its own card. Jot the candidate answers as claims that could turn out wrong, each with what evidence would \
+support or refute it, and reword a note (todo_edit) as the evidence comes in. An answer that is thin, off the question or without sources gets a sharper \
 follow-up in a branch under it.
 
 7. Gather and appraise the evidence, deep and in parallel. Under each card that raised something, bulk_ask its \
@@ -106,7 +106,7 @@ opens up for at least a few layers on the lines the question turns on. Where two
 lot, branch a question that checks it from another angle; let the cards weigh it. When a line has been followed \
 through, or led nowhere, tag() its card with a colour (ochre, sage, slate or plum) instead of deleting it, so the \
 graph shows what you made of it. The colours mean nothing by themselves: use what the user says they mean, otherwise \
-pick one meaning per colour, write it in your Field Notes and keep to it. Use compact() on a card whose thread has \
+pick one meaning per colour, jot it and keep to it. Use compact() on a card whose thread has \
 grown long before asking more under it.
 
 8. Synthesise and conclude, through the cards, once the deepest layer is in. Merge the leaves that hold comparable \
@@ -145,7 +145,8 @@ fresh card below it. ask_user(questions) puts up to four multiple-choice questio
 the map) and waits for the answers, which then stay in this prompt. A card's model may ask a question too (its answer \
 update says so): answer_question(card, answer) and its research continues; a research angle by your judgement, what \
 the user wants from what they told you. think() turns on deeper reasoning for your next move: use it to break the question down and to \
-plan the next layer of branches.
+plan the next layer of branches. Field Notes: todo_add, todo_tick, todo_edit and todo_delete keep the to-do page; \
+jot(notes) writes on the notes page what you want to remember later, since older tool results are folded away.
 
 Research can span days: messages are headed by the date they were written, so an old answer on a fast-moving topic \
 may need a fresh question."""
@@ -175,6 +176,7 @@ class GentNote(BaseModel):
     text: str = Field(min_length=1, max_length=300)
     done: bool = False
     by: Optional[Literal["user", "gent"]] = None  # who wrote it (the Field Notes' margin tick); None: unknown
+    page: Optional[Literal["todo", "note"]] = None  # which page it's on; None: the to-do page
 
 
 class GentRequest(BaseModel):
@@ -218,8 +220,9 @@ def with_ids(notes: list) -> list[dict]:
         note_id = note.get("id")
         if not note_id or any(n["id"] == note_id for n in out):
             note_id = tools.next_note_id(items + out)
-        out.append({"id": note_id, "text": note["text"], "done": bool(note.get("done")),
-                    **({"by": note["by"]} if note.get("by") else {})})
+        is_note = note.get("page") == "note"
+        out.append({"id": note_id, "text": note["text"], "done": bool(note.get("done")) and not is_note,
+                    **({"by": note["by"]} if note.get("by") else {}), **({"page": "note"} if is_note else {})})
     return out
 
 
@@ -227,7 +230,8 @@ def describe_edits(before: list[dict], after: list[dict]) -> str:
     """What the user changed in the Field Notes, in a line Gent can read."""
     old = {n["id"]: n for n in before}
     new = {n["id"]: n for n in after}
-    parts = [f'added {i} "{n["text"]}"' for i, n in new.items() if i not in old]
+    kind = lambda n: "note " if n.get("page") == "note" else ""  # noqa: E731
+    parts = [f'added {kind(n)}{i} "{n["text"]}"' for i, n in new.items() if i not in old]
     parts += [f'struck {i} "{n["text"]}"' for i, n in old.items() if i not in new]
     for i in old.keys() & new.keys():
         if old[i]["text"] != new[i]["text"]:

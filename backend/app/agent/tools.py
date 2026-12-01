@@ -75,7 +75,8 @@ class Run:
     cwd: UUID
     owner: bool
     emit: Callable[[str, dict], None] = lambda event, data: None
-    notes: list[dict] = field(default_factory=list)  # [{"id": "n1", "text": ..., "done": bool}]
+    # [{"id": "n1", "text": ..., "done": bool, "page": "note"?}]: tasks, and (page "note") notes he keeps in mind
+    notes: list[dict] = field(default_factory=list)
     think: Optional[str] = None  # "quick"/"deep" when Gent asked for native reasoning on his next turn
     stop: asyncio.Event = field(default_factory=asyncio.Event)
     user_edits: list[str] = field(default_factory=list)  # Field Notes changes the user made, told to Gent next turn
@@ -188,10 +189,15 @@ GENT_TOOLS = [
     _tool("todo_add", "Add tasks to the end of your Field Notes.",
           {"tasks": {"type": "array", "items": {"type": "string"}, "description": "Short imperative lines"}},
           ["tasks"]),
+    _tool("jot", "Write on the notes page of your Field Notes: what to keep in mind for later, such as the criteria "
+                 "you judge by, your hypotheses, what each tag colour means, or a finding to come back to. Notes are "
+                 "never ticked and never count as unfinished; reword them with todo_edit, strike them with todo_delete.",
+          {"notes": {"type": "array", "items": {"type": "string"}, "description": "One note per item, each under 300 characters"}},
+          ["notes"]),
     _tool("todo_tick", "Tick off a Field Notes task: mark it done (default: the current one). Prints the remaining list.",
           {"id": _NOTE}),
-    _tool("todo_edit", "Reword a Field Notes task.", {"id": _NOTE, "text": {"type": "string"}}, ["id", "text"]),
-    _tool("todo_delete", "Strike a task from your Field Notes.", {"id": _NOTE}, ["id"]),
+    _tool("todo_edit", "Reword a Field Notes item (a task or a note).", {"id": _NOTE, "text": {"type": "string"}}, ["id", "text"]),
+    _tool("todo_delete", "Strike an item (a task or a note) from your Field Notes.", {"id": _NOTE}, ["id"]),
     _tool("get_todo", "Print your Field Notes."),
     _tool("ask_user", "Ask the user multiple-choice questions when, after reading the tree, you are still unsure "
                       "what they want (which reading of the task, which scope, which option). They pop up on your dock, "
@@ -209,7 +215,7 @@ GENT_TOOLS = [
     scopes.SET_SCOPE,
 ]
 
-NOTE_TOOLS = {"todo_add", "todo_tick", "todo_edit", "todo_delete", "get_todo"}
+NOTE_TOOLS = {"todo_add", "jot", "todo_tick", "todo_edit", "todo_delete", "get_todo"}
 # changing the tree needs a plan: with no open Field Notes these are refused (looking around is always allowed)
 NEEDS_PLAN = {"ask", "branch", "bulk_ask", "merge", "rm", "compact"}  # tag is a marker: never blocked
 PLAN_FIRST = ("Plan first: your Field Notes have no open tasks. Write the steps of this task with todo_add (look, "
@@ -1004,20 +1010,29 @@ def next_note_id(notes: list[dict]) -> str:
     return f"n{max(used, default=0) + 1}"
 
 
+def is_task(note: dict) -> bool:
+    """A to-do item; the rest are notes (page "note"), which are never open, current or unfinished."""
+    return note.get("page", "todo") != "note"
+
+
 def tools_open(run: Run) -> int:
-    return sum(not n["done"] for n in run.notes)
+    return sum(not n["done"] for n in run.notes if is_task(n))
 
 
 def current_note(notes: list[dict]) -> Optional[dict]:
-    return next((n for n in notes if not n["done"]), None)
+    return next((n for n in notes if is_task(n) and not n["done"]), None)
 
 
 def print_notes(notes: list[dict]) -> str:
     if not notes:
         return "(Field Notes are empty)"
     current = current_note(notes)
-    return "\n".join(f"{n['id']} [{'x' if n['done'] else ' '}] {n['text']}" + ("   (current)" if n is current else "")
-                     for n in notes)
+    lines = [f"{n['id']} [{'x' if n['done'] else ' '}] {n['text']}" + ("   (current)" if n is current else "")
+             for n in notes if is_task(n)]
+    jots = [f"{n['id']} {n['text']}" for n in notes if not is_task(n)]
+    if jots:
+        lines += ["" if lines else "(no tasks)", "Notes:", *jots]
+    return "\n".join(lines)
 
 
 def _notes_changed(run: Run) -> dict:
@@ -1034,13 +1049,13 @@ def _note(run: Run, note_id) -> dict:
     for note in run.notes:
         if note["id"] == str(note_id).strip():
             return note
-    raise HTTPException(404, f"No task {note_id!r}; get_todo lists them")
+    raise HTTPException(404, f"No item {note_id!r}; get_todo lists them")
 
 
 def _note_text(value) -> str:
     value = (value or "").strip() if isinstance(value, str) else ""
     if not value or len(value) > 300:
-        raise HTTPException(400, "a task must be 1 to 300 characters")
+        raise HTTPException(400, "an item must be 1 to 300 characters")
     return value
 
 
@@ -1082,7 +1097,21 @@ async def selected(run: Run) -> dict:
 
 
 async def todo_tick(run: Run, id=None) -> dict:
-    _note(run, id)["done"] = True
+    note = _note(run, id)
+    if not is_task(note):
+        return {"error": f"{note['id']} is a note, not a task: notes are never ticked (todo_delete strikes one)"}
+    note["done"] = True
+    return _notes_changed(run)
+
+
+async def jot(run: Run, notes) -> dict:
+    if isinstance(notes, str):
+        notes = [notes]
+    if not isinstance(notes, list) or not notes:
+        return {"error": "notes must list at least one note"}
+    for text in notes:
+        run.notes.append({"id": next_note_id(run.notes), "text": _note_text(text), "done": False, "by": "gent",
+                          "page": "note"})
     return _notes_changed(run)
 
 
@@ -1125,7 +1154,7 @@ async def set_scope(run: Run, kind=None, goal=None, target=None) -> dict:
 _HANDLERS = {f.__name__: f for f in (cd, ls, cat, tree, search, ask, wait, branch, merge, rm, compact, tag,
                                      selected, sources, search_sources, add_source,
                                      think, set_scope,
-                                     todo_add, todo_tick, todo_edit, todo_delete, get_todo, ask_user, answer_question)}
+                                     todo_add, jot, todo_tick, todo_edit, todo_delete, get_todo, ask_user, answer_question)}
 
 
 # --- procedures: one call in Gent's context, a fixed list of the tools above underneath -----------------------------

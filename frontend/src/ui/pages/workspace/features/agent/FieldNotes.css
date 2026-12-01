@@ -108,10 +108,135 @@
 
 .field-notes-head h2 {
   font-family: var(--font-heading);
+  white-space: nowrap;
 }
 
 .field-notes-count {
   color: var(--color-text-muted);
+}
+
+/* the two pages: small written labels in the heading, the open one underlined by hand */
+.field-notes-pages {
+  margin-inline-start: auto;
+  margin-inline-end: var(--space-1);
+}
+
+.field-notes-tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  padding: 0.15rem 0.35rem;
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(178deg, transparent 40%, var(--color-text-secondary) 40% 60%, transparent 60%) 50% 100% /
+    0 2px no-repeat;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--motion-fast) var(--ease-out),
+    background-size var(--motion-base) var(--ease-out);
+}
+
+.field-notes-tab:hover {
+  color: var(--color-text);
+}
+
+.field-notes-tab[aria-pressed="true"] {
+  color: var(--color-text);
+  background-size: calc(100% - 0.5rem) 2px;
+}
+
+.field-notes-tab:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.field-notes-tab .field-notes-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A page turn. The pad is bound at the top, so the to-do sheet turns on its top edge: to the notes it lifts towards
+ * you and up over the rings, its underside darkening as it goes; back, it comes down over them and settles. The
+ * sheet is a copy of the to-do page laid over the page under it (FieldNotes.tsx). */
+.field-notes-body {
+  position: relative;
+  perspective: 70rem;
+  perspective-origin: 50% 0;
+}
+
+.field-notes-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--texture-grain), var(--color-surface);
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+
+/* the shade of the turning sheet: none flat, deepening as it stands up */
+.field-notes-sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.04));
+  opacity: 0;
+}
+
+.field-notes-sheet[data-dir="up"] {
+  animation: note-sheet-up var(--motion-slow) cubic-bezier(0.45, 0, 0.75, 0.6) both;
+}
+
+.field-notes-sheet[data-dir="up"]::after {
+  animation: note-sheet-shade var(--motion-slow) ease-in both;
+}
+
+.field-notes-sheet[data-dir="down"] {
+  animation: note-sheet-down var(--motion-spring) var(--ease-spring) both;
+}
+
+.field-notes-sheet[data-dir="down"]::after {
+  animation: note-sheet-unshade var(--motion-base) ease-out both;
+}
+
+@keyframes note-sheet-up {
+  from {
+    rotate: x 0deg;
+  }
+  to {
+    rotate: x 100deg;
+  }
+}
+
+@keyframes note-sheet-down {
+  from {
+    rotate: x 100deg;
+  }
+  to {
+    rotate: x 0deg;
+  }
+}
+
+@keyframes note-sheet-shade {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes note-sheet-unshade {
+  from {
+    opacity: 1;
+  }
+}
+
+/* the notes page: no boxes to tick, the words start where a box would be */
+.field-notes-page[data-page="note"] .field-note-text {
+  padding-inline-start: 0.1rem;
 }
 
 /* the page: ruled lines (scrolling with the items) and the margin line */
