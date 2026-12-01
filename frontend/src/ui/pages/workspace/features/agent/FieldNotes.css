@@ -7,11 +7,11 @@
   --margin: 2.1rem;
   position: relative;
   width: min(19rem, calc(100vw - 2 * var(--space-4)));
-  max-height: min(26rem, 55vh);
+  /* one size, whatever is written on it: a page scrolls inside it */
+  height: min(20rem, 55vh);
   display: flex;
   flex-direction: column;
   margin-top: 0.6rem; /* room for the rings standing above the page */
-  padding: var(--space-4) var(--space-3) var(--space-2) 0;
   border-radius: var(--radius-sm);
   pointer-events: auto;
   transform-origin: bottom right;
@@ -158,79 +158,86 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A page turn. The pad is bound at the top, so the to-do sheet turns on its top edge: to the notes it lifts towards
- * you and up over the rings, its underside darkening as it goes; back, it comes down over them and settles. The
- * sheet is a copy of the to-do page laid over the page under it (FieldNotes.tsx). */
-.field-notes-body {
+/* The leaves. A reporter's pad is bound at the top: the to-do leaf lies on the notes leaf, and turning to the notes
+ * it lifts on the rings, whole, towards you, stands up, goes over the top and hangs down behind the pad, its face
+ * darkening as it stands and its back showing as it goes over; turning back it comes the same way round and lies
+ * down again (FieldNotes.tsx). The stack is one 3D scene, so the notes leaf hides what has gone behind it. */
+.field-notes-stack {
   position: relative;
-  perspective: 70rem;
+  flex: 1;
+  min-height: 0;
+  perspective: 60rem;
   perspective-origin: 50% 0;
+  transform-style: preserve-3d;
 }
 
-.field-notes-sheet {
+.field-notes-leaf {
+  --motion-turn: 800ms;
+  --ease-turn: cubic-bezier(0.5, 0.05, 0.25, 1); /* picked up slowly, swung over, settling behind */
   position: absolute;
   inset: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  background: var(--texture-grain), var(--color-surface);
   transform-origin: 50% 0;
-  backface-visibility: hidden;
-  pointer-events: none;
+  transform-style: preserve-3d;
+  transition: rotate var(--motion-turn) var(--ease-turn);
 }
 
-/* the shade of the turning sheet: none flat, deepening as it stands up */
-.field-notes-sheet::after {
+.field-notes-leaf[data-leaf="todo"] {
+  z-index: 1;
+}
+
+.field-notes-face,
+.field-notes-back {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+  backface-visibility: hidden;
+  background: var(--texture-grain), var(--color-surface);
+}
+
+.field-notes-face {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) var(--space-3) var(--space-2) 0;
+}
+
+/* the face's shade as it stands up (past edge-on the face is hidden) */
+.field-notes-face::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.04));
+  border-radius: inherit;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.06));
   opacity: 0;
+  pointer-events: none;
+  transition: opacity calc(var(--motion-turn) / 2) ease-in;
 }
 
-.field-notes-sheet[data-dir="up"] {
-  animation: note-sheet-up var(--motion-slow) cubic-bezier(0.45, 0, 0.75, 0.6) both;
+/* the back: blank paper, a little shaded, facing you while the leaf is over the top */
+.field-notes-back {
+  rotate: x 180deg;
+  background:
+    linear-gradient(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.1)),
+    var(--texture-grain),
+    var(--color-surface);
 }
 
-.field-notes-sheet[data-dir="up"]::after {
-  animation: note-sheet-shade var(--motion-slow) ease-in both;
+/* over the top and down behind: not quite all the way round, so it stays behind the notes leaf and never meets it */
+.field-notes-book[data-page="note"] .field-notes-leaf[data-leaf="todo"] {
+  rotate: x 350deg;
 }
 
-.field-notes-sheet[data-dir="down"] {
-  animation: note-sheet-down var(--motion-spring) var(--ease-spring) both;
+.field-notes-book[data-page="note"] .field-notes-leaf[data-leaf="todo"] .field-notes-face::after {
+  opacity: 1;
 }
 
-.field-notes-sheet[data-dir="down"]::after {
-  animation: note-sheet-unshade var(--motion-base) ease-out both;
+/* the rings stay in front of the leaves turning on them */
+.field-notes-spiral {
+  z-index: 3;
 }
 
-@keyframes note-sheet-up {
-  from {
-    rotate: x 0deg;
-  }
-  to {
-    rotate: x 100deg;
-  }
-}
-
-@keyframes note-sheet-down {
-  from {
-    rotate: x 100deg;
-  }
-  to {
-    rotate: x 0deg;
-  }
-}
-
-@keyframes note-sheet-shade {
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes note-sheet-unshade {
-  from {
-    opacity: 1;
+@media (prefers-reduced-motion: reduce) {
+  .field-notes-leaf {
+    --motion-turn: 0ms;
   }
 }
 

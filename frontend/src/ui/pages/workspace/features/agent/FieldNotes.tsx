@@ -7,7 +7,6 @@ import { useGentStore } from "@/store/gentStore";
 import { editNotes } from "./gentActions";
 import { flushNotes, noteKey, useNoteChange } from "./notesQueue";
 import { NOTES, useGentStation } from "@/store/gentStations";
-import { reducedMotion } from "@/ui/library/primitives/Ink/ink";
 import "./FieldNotes.css";
 
 /* Field Notes: a small paper notebook on the board's bottom right, with two pages: the case's to-do list, and notes
@@ -58,24 +57,16 @@ export function FieldNotes({ className }: { className?: string }) {
   const jots = notes.filter((n) => pageOf(n) === "note");
   const left = todo.filter((n) => !n.done).length;
 
-  // The to-do list is the top sheet: turning to the notes, it lifts up over the rings; turning back, it comes down
-  // over them. While it comes down the notes stay under it, so the sheet lands on them before the list shows.
+  // A reporter's pad, bound at the top: the to-do leaf lies on the notes leaf. Turning to the notes, the whole to-do
+  // leaf lifts on the rings and goes over the top; turning back, it comes over and lies down again (FieldNotes.css).
   const [page, setPage] = useState<Page>("todo");
-  const [flip, setFlip] = useState<{ dir: "up" | "down"; n: number } | null>(null);
-  const turnTo = (next: Page) => {
-    if (next === page) return;
-    setFlip(reducedMotion() ? null : { dir: next === "note" ? "up" : "down", n: (flip?.n ?? 0) + 1 });
-    setPage(next);
-  };
-  const under: Page = flip ? "note" : page;
   // Gent writing on the other page turns the pad to it (once per item he starts on: the user may turn back)
   const change = useNoteChange((s) => s.change);
   const writing = change && notes.find((n) => noteKey(n) === change.key);
-  const writingOn = writing ? pageOf(writing) : null;
   const [followed, setFollowed] = useState<string | null>(null);
   if (writing && change.key !== followed) {
     setFollowed(change.key);
-    if (writingOn !== page) turnTo(writingOn!);
+    setPage(pageOf(writing));
   }
 
   return (
@@ -91,6 +82,7 @@ export function FieldNotes({ className }: { className?: string }) {
         className="field-notes-book"
         aria-label="Field Notes"
         data-tucked={!open || undefined}
+        data-page={page}
         onClick={open ? undefined : () => toggle(true)}
       >
         {/* a reporter's pad: spiral rings through punched holes along the top */}
@@ -99,60 +91,60 @@ export function FieldNotes({ className }: { className?: string }) {
             <span key={i} />
           ))}
         </span>
-        <Frame as="header" direction="row" justify="between" align="center" className="field-notes-head">
-          <Text as="h2" size="s" content="Field Notes" />
-          {/* the two pages, as tabs; each says how much is on it */}
-          <Frame direction="row" gap="1" align="center" className="field-notes-pages">
-            {(["todo", "note"] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                className="field-notes-tab"
-                aria-pressed={page === p}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!open) toggle(true);
-                  turnTo(p);
-                }}
-              >
-                {p === "todo" ? "To do" : "Notes"}
-                {/* to do: how many are open; notes: how many there are */}
-                <span className="field-notes-count" aria-label={p === "todo" ? `${left} open` : `${jots.length} notes`}>
-                  {(p === "todo" ? left : jots.length) || ""}
-                </span>
-              </button>
-            ))}
-          </Frame>
-          <Button
-            hierarchy="tertiary"
-            size="s"
-            label={open ? "Fold the Field Notes" : "Open the Field Notes"}
-            icon={open ? "keyboard_arrow_down" : "keyboard_arrow_up"}
-            showIcon
-            showLabel={false}
-            aria-expanded={open}
-            onClick={(e) => {
-              e.stopPropagation();
-              toggle(!open);
-            }}
-            className="field-notes-fold"
-          />
-        </Frame>
-        {/* out of reach while folded: only the heading's button is */}
-        <div className="field-notes-body" inert={!open}>
-          <NoteList key={under} notes={notes} page={under} />
-          {flip && (
-            <div
-              key={flip.n}
-              className="field-notes-sheet"
-              data-dir={flip.dir}
-              aria-hidden
-              inert
-              onAnimationEnd={(e) => e.target === e.currentTarget && !e.pseudoElement && setFlip(null)}
-            >
-              <NoteList notes={notes} page="todo" />
+        <div className="field-notes-stack">
+          {/* the notes first: the to-do leaf lies on top of them */}
+          {(["note", "todo"] as const).map((leaf) => (
+            <div key={leaf} className="field-notes-leaf" data-leaf={leaf} inert={leaf !== page} aria-hidden={leaf !== page}>
+              <div className="field-notes-face">
+                {/* each leaf has the heading printed on it */}
+                <Frame as="header" direction="row" justify="between" align="center" className="field-notes-head">
+                  <Text as="h2" size="s" content="Field Notes" />
+                  {/* the two pages, as tabs; each says how much is on it */}
+                  <Frame direction="row" gap="1" align="center" className="field-notes-pages">
+                    {(["todo", "note"] as const).map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        className="field-notes-tab"
+                        aria-pressed={page === p}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!open) toggle(true);
+                          setPage(p);
+                        }}
+                      >
+                        {p === "todo" ? "To do" : "Notes"}
+                        {/* to do: how many are open; notes: how many there are */}
+                        <span className="field-notes-count" aria-label={p === "todo" ? `${left} open` : `${jots.length} notes`}>
+                          {(p === "todo" ? left : jots.length) || ""}
+                        </span>
+                      </button>
+                    ))}
+                  </Frame>
+                  <Button
+                    hierarchy="tertiary"
+                    size="s"
+                    label={open ? "Fold the Field Notes" : "Open the Field Notes"}
+                    icon={open ? "keyboard_arrow_down" : "keyboard_arrow_up"}
+                    showIcon
+                    showLabel={false}
+                    aria-expanded={open}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggle(!open);
+                    }}
+                    className="field-notes-fold"
+                  />
+                </Frame>
+                {/* out of reach while folded: only the heading is */}
+                <div className="field-notes-body" inert={!open}>
+                  <NoteList notes={notes} page={leaf} />
+                </div>
+              </div>
+              {/* the leaf's other side, seen as it goes over the top */}
+              {leaf === "todo" && <div className="field-notes-back" />}
             </div>
-          )}
+          ))}
         </div>
       </Panel>
     </div>
