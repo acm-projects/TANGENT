@@ -82,9 +82,9 @@ class Nudges:
     snap: Optional[tools.Snapshot] = None  # the tree at the start of the current turn (the router sets it)
 
     def after_tool(self, name: str, result: dict) -> None:
-        if name in tools.NOTE_TOOLS - {"get_todo"} and "error" not in result:
+        if name in tools.NOTE_TOOLS - {"get_todo", "jot"} and "error" not in result:  # a note isn't a plan update
             self.moves = 0
-        elif name not in ("think", "wait", "get_todo"):
+        elif name not in ("think", "wait", "get_todo", "jot"):
             self.moves += 1
 
 
@@ -186,7 +186,7 @@ def still_asking(run: tools.Run, n: Nudges, reply: str) -> Optional[str]:
 
 
 def open_notes(run: tools.Run, n: Nudges, reply: str) -> Optional[str]:
-    still_open = [f'{note["id"]} "{note["text"]}"' for note in run.notes if not note["done"]]
+    still_open = [f'{note["id"]} "{note["text"]}"' for note in run.notes if tools.is_task(note) and not note["done"]]
     if not still_open:
         return None
     last = n.said.get("open_notes", 0) == OPEN_NOTES_TIMES - 1

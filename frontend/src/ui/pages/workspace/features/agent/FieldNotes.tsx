@@ -7,12 +7,17 @@ import { useGentStore } from "@/store/gentStore";
 import { editNotes } from "./gentActions";
 import { flushNotes, noteKey, useNoteChange } from "./notesQueue";
 import { NOTES, useGentStation } from "@/store/gentStations";
+import { reducedMotion } from "@/ui/library/primitives/Ink/ink";
 import "./FieldNotes.css";
 
-/* Field Notes: the case's to-do list, a small paper notebook on the board's bottom right. It's the user's tool
- * (tick, reword, strike, add); Gent plans in it too, and visits it when he writes in it. Folded, it tucks down
- * past the board's edge with its heading showing (FieldNotes.css), and Gent visits that. Items are unnumbered here; Gent knows them
- * by stable ids (n1, n2…) the user never sees. */
+/* Field Notes: a small paper notebook on the board's bottom right, with two pages: the case's to-do list, and notes
+ * (criteria, hunches, what a colour means) that are never ticked. It's the user's tool (tick, reword, strike, add);
+ * Gent plans and jots in it too, and visits it when he writes in it, the pad turning to the page he writes on. Folded,
+ * it tucks down past the board's edge with its heading showing (FieldNotes.css), and Gent visits that. Items are
+ * unnumbered here; Gent knows them by stable ids (n1, n2…) the user never sees. */
+
+type Page = "todo" | "note";
+const pageOf = (n: GentNote): Page => (n.page === "note" ? "note" : "todo");
 
 const OPEN_KEY = "tangent:field-notes:open";
 const RINGS = 13;
@@ -32,6 +37,15 @@ let mem: boolean | null | undefined;
 const subs = new Set<() => void>();
 const subscribe = (fn: () => void) => (subs.add(fn), () => void subs.delete(fn));
 const getOpen = () => (mem === undefined ? (mem = readOpen()) : mem);
+const toggle = (next: boolean) => {
+  mem = next;
+  subs.forEach((fn) => fn());
+  try {
+    localStorage.setItem(OPEN_KEY, next ? "1" : "0");
+  } catch {
+    // storage blocked: it stays as it is until the page reloads
+  }
+};
 
 export function FieldNotes({ className }: { className?: string }) {
   // what Gent has written in so far: his changes arrive one at a time as he writes them (notesQueue.ts)
@@ -40,16 +54,29 @@ export function FieldNotes({ className }: { className?: string }) {
   const chosen = useSyncExternalStore(subscribe, getOpen, () => null);
   const open = chosen ?? notes.length > 0;
   const station = useGentStation<HTMLElement>(NOTES);
-  const toggle = (next: boolean) => {
-    mem = next;
-    subs.forEach((fn) => fn());
-    try {
-      localStorage.setItem(OPEN_KEY, next ? "1" : "0");
-    } catch {
-      // storage blocked: it stays as it is until the page reloads
-    }
+  const todo = notes.filter((n) => pageOf(n) === "todo");
+  const jots = notes.filter((n) => pageOf(n) === "note");
+  const left = todo.filter((n) => !n.done).length;
+
+  // The to-do list is the top sheet: turning to the notes, it lifts up over the rings; turning back, it comes down
+  // over them. While it comes down the notes stay under it, so the sheet lands on them before the list shows.
+  const [page, setPage] = useState<Page>("todo");
+  const [flip, setFlip] = useState<{ dir: "up" | "down"; n: number } | null>(null);
+  const turnTo = (next: Page) => {
+    if (next === page) return;
+    setFlip(reducedMotion() ? null : { dir: next === "note" ? "up" : "down", n: (flip?.n ?? 0) + 1 });
+    setPage(next);
   };
-  const left = notes.filter((n) => !n.done).length;
+  const under: Page = flip ? "note" : page;
+  // Gent writing on the other page turns the pad to it (once per item he starts on: the user may turn back)
+  const change = useNoteChange((s) => s.change);
+  const writing = change && notes.find((n) => noteKey(n) === change.key);
+  const writingOn = writing ? pageOf(writing) : null;
+  const [followed, setFollowed] = useState<string | null>(null);
+  if (writing && change.key !== followed) {
+    setFollowed(change.key);
+    if (writingOn !== page) turnTo(writingOn!);
+  }
 
   return (
     <div className={["field-notes", className].filter(Boolean).join(" ")}>
@@ -73,9 +100,28 @@ export function FieldNotes({ className }: { className?: string }) {
           ))}
         </span>
         <Frame as="header" direction="row" justify="between" align="center" className="field-notes-head">
-          <Frame direction="row" gap="2" align="center">
-            <Text as="h2" size="s" content="Field Notes" />
-            <Text as="span" size="xs" className="field-notes-count" content={notes.length ? `${left} open` : "empty"} />
+          <Text as="h2" size="s" content="Field Notes" />
+          {/* the two pages, as tabs; each says how much is on it */}
+          <Frame direction="row" gap="1" align="center" className="field-notes-pages">
+            {(["todo", "note"] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                className="field-notes-tab"
+                aria-pressed={page === p}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!open) toggle(true);
+                  turnTo(p);
+                }}
+              >
+                {p === "todo" ? "To do" : "Notes"}
+                {/* to do: how many are open; notes: how many there are */}
+                <span className="field-notes-count" aria-label={p === "todo" ? `${left} open` : `${jots.length} notes`}>
+                  {(p === "todo" ? left : jots.length) || ""}
+                </span>
+              </button>
+            ))}
           </Frame>
           <Button
             hierarchy="tertiary"
@@ -94,16 +140,31 @@ export function FieldNotes({ className }: { className?: string }) {
         </Frame>
         {/* out of reach while folded: only the heading's button is */}
         <div className="field-notes-body" inert={!open}>
-          <NoteList notes={notes} />
+          <NoteList key={under} notes={notes} page={under} />
+          {flip && (
+            <div
+              key={flip.n}
+              className="field-notes-sheet"
+              data-dir={flip.dir}
+              aria-hidden
+              inert
+              onAnimationEnd={(e) => e.target === e.currentTarget && !e.pseudoElement && setFlip(null)}
+            >
+              <NoteList notes={notes} page="todo" />
+            </div>
+          )}
         </div>
       </Panel>
     </div>
   );
 }
 
-function NoteList({ notes }: { notes: GentNote[] }) {
+/** One page of the pad. `notes` is the whole pad: an edit goes on all of it. */
+function NoteList({ notes: all, page }: { notes: GentNote[]; page: Page }) {
   const [draft, setDraft] = useState("");
-  const current = notes.find((n) => !n.done);
+  const notes = all.filter((n) => pageOf(n) === page);
+  const tasks = page === "todo";
+  const current = tasks ? notes.find((n) => !n.done) : undefined;
   const change = useNoteChange((s) => s.change);
   // the user's edit goes on everything Gent has written, shown or still queued
   const update = (note: GentNote, edit: Partial<GentNote> | null) => {
@@ -115,17 +176,21 @@ function NoteList({ notes }: { notes: GentNote[] }) {
   function add() {
     const item = draft.trim();
     if (!item) return;
-    void editNotes([...flushNotes(), { id: null, text: item.slice(0, 300), done: false, by: "user" }]);
+    void editNotes([...flushNotes(), { id: null, text: item.slice(0, 300), done: false, by: "user", ...(tasks ? {} : { page: "note" as const }) }]);
     setDraft("");
   }
 
   return (
     // the page under the heading: its margin line runs through the list and the add line alike
-    <div className="field-notes-page">
-      <ul className="field-notes-list" aria-label="Field Notes">
+    <div className="field-notes-page" data-page={page}>
+      <ul className="field-notes-list" aria-label={tasks ? "To do" : "Notes"}>
         {notes.length === 0 && (
           <li className="field-notes-empty">
-            <Text size="xs" hierarchy="tertiary" content="No notes yet. Add a lead or give Gent a task." />
+            <Text
+              size="xs"
+              hierarchy="tertiary"
+              content={tasks ? "Nothing to do yet. Add a step or give Gent a task." : "No notes yet. Gent jots criteria and hunches here; add your own."}
+            />
           </li>
         )}
         {notes.map((note, i) => (
@@ -142,7 +207,7 @@ function NoteList({ notes }: { notes: GentNote[] }) {
             <span className="field-note-margin" aria-hidden>
               {note === current ? "☞" : ""}
             </span>
-            <label className="field-note-box">
+            {tasks && <label className="field-note-box">
               <input
                 type="checkbox"
                 className="field-notes-sr"
@@ -155,7 +220,7 @@ function NoteList({ notes }: { notes: GentNote[] }) {
                 <path className="field-note-square" d="M2.2 2.6 13.6 2.1 14 13.7 2.5 13.9Z" />
                 <path className="field-note-tick" pathLength={1} d="M3.4 8.2 6.5 12 15.2 1.2" />
               </svg>
-            </label>
+            </label>}
             <NoteText note={note} onSave={(value) => update(note, { text: value })} />
             {note === current && <span className="field-notes-sr">(now)</span>}
             <Button hierarchy="tertiary" size="s" label={`Strike: ${note.text}`} icon="close" showIcon showLabel={false} onClick={() => update(note, null)} />
@@ -165,14 +230,14 @@ function NoteList({ notes }: { notes: GentNote[] }) {
       <Frame direction="row" gap="1" align="center" className="field-notes-add field-note">
         <span className="field-note-margin" aria-hidden />
         <Input
-          aria-label="Add to the Field Notes"
-          placeholder="Add a note…"
+          aria-label={tasks ? "Add to the to-do list" : "Add a note"}
+          placeholder={tasks ? "Add a step…" : "Add a note…"}
           value={draft}
           maxLength={300}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
         />
-        <Button hierarchy="tertiary" size="s" label="Add to the Field Notes" icon="add" showIcon showLabel={false} disabled={!draft.trim()} onClick={add} />
+        <Button hierarchy="tertiary" size="s" label={tasks ? "Add to the to-do list" : "Add a note"} icon="add" showIcon showLabel={false} disabled={!draft.trim()} onClick={add} />
       </Frame>
     </div>
   );

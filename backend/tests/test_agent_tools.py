@@ -292,6 +292,22 @@ def test_field_notes(gent):
     assert gent.events[-1][0] == "notes"
 
 
+def test_field_notes_have_a_notes_page_that_is_never_open_work(gent):
+    gent.run.notes = []
+    gent.call("todo_add", tasks=["Survey"])
+    out = gent.call("jot", notes=["Criteria: cost, range", "Sage means done"])
+    assert out["notes"] == "n1 [ ] Survey   (current)\n\nNotes:\nn2 Criteria: cost, range\nn3 Sage means done"
+    assert [n.get("page") for n in gent.run.notes] == [None, "note", "note"]
+    assert "never ticked" in gent.call("todo_tick", id="n2")["error"]
+    gent.call("todo_edit", id="n2", text="Criteria: cost, range, weight")  # notes reword and strike like tasks
+    gent.call("todo_delete", id="n3")
+    gent.call("todo_tick")
+    assert tools.tools_open(gent.run) == 0 and tools.current_note(gent.run.notes) is None  # the note isn't open
+    assert gent.call("get_todo")["notes"].endswith("Notes:\nn2 Criteria: cost, range, weight")
+    gent.run.notes = [{"id": "n1", "text": "a note", "done": False, "page": "note"}]
+    assert tools.print_notes(gent.run.notes) == "(no tasks)\nNotes:\nn1 a note"
+
+
 def test_bad_calls_come_back_as_errors(gent):
     assert "error" in gent.call("nope")
     assert "error" in asyncio.run(tools.call_tool(gent.run, "cd", ["not", "a", "dict"]))

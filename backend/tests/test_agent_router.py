@@ -246,6 +246,11 @@ def test_with_ids_and_describe_edits():
     after = [{"id": "n1", "text": "A", "done": True}, {"id": "n3", "text": "new", "done": False}]
     assert gent_router.describe_edits(before, after) == 'added n3 "new"; struck n2 "b"; reworded n1 to "A"; ticked n1'
     assert gent_router.describe_edits(before, before) == ""
+    # the page survives the round trip, and a note is never done
+    paged = gent_router.with_ids([gent_router.GentNote(text="keep in mind", done=True, page="note"),
+                                  gent_router.GentNote(text="step")])
+    assert [(n.get("page"), n["done"]) for n in paged] == [("note", False), (None, False)]
+    assert gent_router.describe_edits([], paged[:1]) == 'added note n1 "keep in mind"'
 
 
 def _tool_turn(i, name, content="x" * 100, note=None):

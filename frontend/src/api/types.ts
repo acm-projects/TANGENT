@@ -348,6 +348,8 @@ export interface GentNote {
   done: boolean;
   /** who wrote it: the Field Notes mark it in the margin (red the user's, blue Gent's); absent for older items */
   by?: "user" | "gent";
+  /** which page of the pad it's on: the to-do list (absent) or the notes page, whose items are never ticked */
+  page?: "todo" | "note";
 }
 
 /** A card a project search found: its exhibit address, id, title and a snippet round the match. */

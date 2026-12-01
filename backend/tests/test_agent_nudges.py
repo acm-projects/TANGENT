@@ -73,7 +73,8 @@ def test_check_in_counts_moves_and_resets_on_note_changes():
 
 
 def test_finish_nudges_go_in_order_open_tasks_three_times_the_rest_once():
-    r = run(notes=[{"id": "n1", "text": "Frame", "done": False}, {"id": "n2", "text": "Map", "done": True}])
+    r = run(notes=[{"id": "n1", "text": "Frame", "done": False}, {"id": "n2", "text": "Map", "done": True},
+                   {"id": "n3", "text": "Criteria: cost", "done": False, "page": "note"}])  # a note is never open
     r.asking["x"] = "1.3"
     n = nudges.Nudges()
     long = "word " * 200
