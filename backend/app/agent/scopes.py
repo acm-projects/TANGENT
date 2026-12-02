@@ -10,7 +10,7 @@ ORDER = ("find", "edit", "expand", "research")  # he may widen the scope mid-tas
 
 LOOK = {"cd", "ls", "cat", "tree", "search", "lookup", "selected"}
 FIND_TOOLS = LOOK | {"set_scope"}
-NOTES = {"todo_add", "jot", "todo_tick", "todo_edit", "todo_delete", "get_todo"}
+NOTES = {"todo_add", "jot", "todo_tick", "todo_edit", "todo_delete", "clear_notes", "get_todo"}
 EDIT_TOOLS = LOOK | NOTES | {"rm", "merge", "branch", "tag", "set_scope"}
 EXPAND_TOOLS = LOOK | NOTES | {"rm", "branch", "tag", "ask", "bulk_ask", "wait", "answer_question", "think",
                                "sources", "search_sources", "set_scope"}
@@ -37,10 +37,12 @@ changes the tree itself: no new research, no questions to cards.
 what they say.
 2. Make the change in as few moves as you can: put several tool calls in one turn when they don't depend on each \
 other. rm(target) deletes a card and everything under it; merge(nodes) joins leaves into one new card; tag(card, \
-color) marks a card; branch() opens an empty card.
+color) marks a card; branch() opens an empty card. Your Field Notes are yours to edit too: clear_notes(page) empties \
+the to-do page, the notes page or both; todo_delete, todo_edit and todo_tick change one item.
 3. Reply in one or two sentences: what you changed, naming the cards.
 
-Do exactly what was asked and nothing more: don't merge, delete or tag what wasn't asked, and don't summarise. If \
+Only a tool call changes anything: never say you did something you haven't done with a tool. If no tool can do \
+it, say so plainly. Do exactly what was asked and nothing more: don't merge, delete or tag what wasn't asked, and don't summarise. If \
 the task turns out to need research, call set_scope again.
 
 Example: "delete all empty cards": tree(), then rm every empty card in one turn, then reply."""
@@ -63,7 +65,8 @@ question of its own, call set_scope again."""
 
 SCOPE_PROMPT = """You are Gent, a research co-worker inside Tangent. The project is a tree of cards (conversations); \
 each card has its own model that researches what it is asked. Before you start, say what kind of task the user's \
-message is, with set_scope."""
+message is, with set_scope. Your other tools (moving, asking, editing the tree and your Field Notes) come once you \
+have picked."""
 
 
 @dataclass(frozen=True)
@@ -80,7 +83,7 @@ class Scope:
 SCOPES = {
     "find": Scope(FIND_PROMPT, frozenset(FIND_TOOLS), frozenset(), frozenset(), max_moves=12, min_generations=0,
                   plan_first=False),
-    "edit": Scope(EDIT_PROMPT, frozenset(EDIT_TOOLS), frozenset(), frozenset({"still_asking", "too_long"}),
+    "edit": Scope(EDIT_PROMPT, frozenset(EDIT_TOOLS), frozenset(), frozenset({"still_asking", "nothing_done", "too_long"}),
                   max_moves=30, min_generations=0, plan_first=False),
     "expand": Scope(EXPAND_PROMPT, frozenset(EXPAND_TOOLS), frozenset({"check_in", "shallow"}),
                     frozenset({"still_asking", "awaiting_user", "shallow_finish", "unexplored", "open_notes",
@@ -102,7 +105,8 @@ SET_SCOPE = {"type": "function", "function": {
             "find: a question about the tree itself, answered from it (which card mentions a word, where a topic is, "
             "what was done). A question about the world is never find, even one asked before or one the tree may "
             "already hold: that is research, which builds on what the tree holds. "
-            "edit: change the tree itself, no new research (delete, merge, tag, tidy, move cards). "
+            "edit: change the tree or your Field Notes, no new research (delete, merge, tag, tidy, move cards; clear "
+            "or edit the to-do list and notes). "
             "expand: research more under one existing card or topic already in the tree (expand on, look into, dig "
             "into). research: a new question about the world that needs its own investigation (which is better, who "
             "would win, why), or a greeting.")},

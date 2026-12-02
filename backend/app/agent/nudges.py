@@ -16,6 +16,9 @@ from typing import Callable, Optional
 
 from app.agent import scopes, tools
 
+# what changes the tree or the Field Notes (a finished edit has made at least one)
+CHANGES = {"rm", "merge", "branch", "tag", "ask", "bulk_ask", "compact", "answer_question", "todo_add", "jot",
+           "todo_tick", "todo_edit", "todo_delete", "clear_notes"}
 CHECK_IN_EVERY = 6  # moves without touching the Field Notes before Gent is asked to update them
 DEPTH_EVERY = 2  # layers below the start card between depth reminders
 DEPTH_LIMIT = 8  # from here on, every new layer: get to a stopping point
@@ -50,6 +53,9 @@ AWAITING_USER = ("These question cards are still unanswered: {cards}. They are u
 AWAITING_USER_TIMES = 3  # finishing with unanswered questions: sent back this many times
 UNASKED_MERGE = ("These merged cards were never asked anything: {cards}. A merge only holds evidence once you ask "
                  "it: ask each to compare its sources, or rm it if you don't need it.")
+NOTHING_DONE = ("You haven't changed anything yet: no tool call has edited the tree or your Field Notes this task. Do "
+                "what was asked now with your tools (clear_notes empties the Field Notes), or reply plainly that you "
+                "couldn't and why. Never say you did something no tool call did.")
 STILL_ASKING = "{nodes} are still answering. wait() for them if you need their answers; otherwise finish."
 BACK_UP = ("You already split this question once, and {at} is where you started or above it. Go deeper instead: "
            "bulk_ask under the branch whose answer raised the question, so the story grows a layer.")
@@ -79,10 +85,13 @@ class Nudges:
     min_generations: int = MIN_GENERATIONS  # how deep his questions must go before he may finish (per scope)
     depth_told: int = 0  # the layer count last reminded about
     said: dict = field(default_factory=dict)  # finish nudge -> times sent this run
+    changed: bool = False  # a tool call this run changed the tree or the Field Notes (an edit must, before it finishes)
     fanned: bool = False  # he has branched once this run (the first split of the question)
     snap: Optional[tools.Snapshot] = None  # the tree at the start of the current turn (the router sets it)
 
     def after_tool(self, name: str, result: dict) -> None:
+        if name in CHANGES and "error" not in result and "confirm" not in result:
+            self.changed = True
         if name in tools.NOTE_TOOLS - {"get_todo", "jot"} and "error" not in result:  # a note isn't a plan update
             self.moves = 0
         elif name not in ("think", "wait", "get_todo", "jot"):
@@ -186,6 +195,11 @@ def still_asking(run: tools.Run, n: Nudges, reply: str) -> Optional[str]:
     return STILL_ASKING.format(nodes=", ".join(run.asking.values())) if run.asking else None
 
 
+def nothing_done(run: tools.Run, n: Nudges, reply: str) -> Optional[str]:
+    """An edit finishing without a single change: he says it's done when no tool did it."""
+    return None if n.changed else NOTHING_DONE
+
+
 def open_notes(run: tools.Run, n: Nudges, reply: str) -> Optional[str]:
     still_open = [f'{note["id"]} "{note["text"]}"' for note in run.notes if tools.is_task(note) and not note["done"]]
     if not still_open:
@@ -219,8 +233,8 @@ def too_long(run: tools.Run, n: Nudges, reply: str) -> Optional[str]:
 
 
 AT_FINISH: list[Callable[[tools.Run, Nudges, str], Optional[str]]] = [still_asking, awaiting_user, unasked_merge,
-                                                                       shallow_finish, unexplored, open_notes,
-                                                                       too_long]
+                                                                       shallow_finish, unexplored, nothing_done,
+                                                                       open_notes, too_long]
 TIMES = {"open_notes": OPEN_NOTES_TIMES, "awaiting_user": AWAITING_USER_TIMES}  # how often each may send him back; the rest once
 
 

@@ -89,7 +89,7 @@ def test_finish_nudges_go_in_order_open_tasks_three_times_the_rest_once():
 def test_rules_are_registered():
     assert [f.__name__ for f in nudges.BEFORE_TURN] == ["check_in", "depth", "shallow"]
     assert [f.__name__ for f in nudges.AT_FINISH] == ["still_asking", "awaiting_user", "unasked_merge", "shallow_finish", "unexplored",
-                                                     "open_notes", "too_long"]
+                                                     "nothing_done", "open_notes", "too_long"]
 
 
 def test_splitting_again_from_the_start_or_above_is_nudged_after_the_first_split():

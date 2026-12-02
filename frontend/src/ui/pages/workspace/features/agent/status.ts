@@ -41,6 +41,7 @@ const DOING: Record<string, (args: Record<string, unknown>, here: string) => str
   todo_tick: () => "Ticking off a task",
   todo_edit: () => "Rewording a task",
   todo_delete: () => "Striking a task",
+  clear_notes: (a) => (a.page === "note" ? "Clearing the notes page" : a.page === "todo" ? "Clearing the to-do list" : "Clearing the Field Notes"),
   get_todo: () => "Checking the Field Notes",
   ask_user: () => "Waiting for your answer",
   answer_question: () => "Answering a card's question",
