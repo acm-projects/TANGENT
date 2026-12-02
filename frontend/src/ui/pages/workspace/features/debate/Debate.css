@@ -198,7 +198,9 @@
   height: 100%;
   overflow: visible;
   --fig-paper: var(--color-surface);
-  --fig-suit: color-mix(in srgb, var(--color-text-on-paper) 78%, var(--wood));
+  /* the suit has to stand off the floor behind it in both themes: near-black on the Day room's tan boards, a warm
+   * mid grey on the Night room's dark ones (the paper-ink mix it was sat within a shade or two of either) */
+  --fig-suit: light-dark(#1b1610, #7d7363);
   --fig-robe: color-mix(in srgb, var(--color-text-on-paper) 90%, #000);
 }
 
