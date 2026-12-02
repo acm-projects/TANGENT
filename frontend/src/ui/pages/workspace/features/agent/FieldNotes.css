@@ -147,7 +147,9 @@
   white-space: nowrap;
   cursor: pointer;
   backface-visibility: hidden;
-  transition: padding var(--motion-spring) var(--ease-spring);
+  z-index: 0;
+  /* going on top, or back under, happens halfway through the page's turn (800ms), not at the click */
+  transition: padding var(--motion-spring) var(--ease-spring), z-index 0s 400ms, clip-path 0s 400ms;
 }
 
 /* the page casts a little shade on the note where it goes under: at the page end, which (the note being turned
@@ -159,6 +161,7 @@
   width: 0.6rem;
   background: linear-gradient(to right, rgb(0 0 0 / 0.2), transparent);
   pointer-events: none;
+  transition: opacity 0s 400ms;
 }
 
 .field-notes-tab[data-tab="note"] {
@@ -180,7 +183,7 @@
 }
 
 .field-notes-tab[aria-pressed="true"]::after {
-  display: none;
+  opacity: 0;
 }
 
 .field-notes-tab[aria-pressed="true"]:is(:hover, :focus-visible) {
@@ -198,7 +201,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .field-notes-tab {
+  .field-notes-tab,
+  .field-notes-tab::after {
     transition: none;
   }
 }
