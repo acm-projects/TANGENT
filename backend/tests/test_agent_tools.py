@@ -73,14 +73,14 @@ def gent(monkeypatch):
 
     counter = iter(range(1, 100))
 
-    async def new_branch(run, parent, title=None):
+    async def new_branch(run, parent):
         nodes = [{"id": k, "parent": r.parent_id, "fork": r.fork_index, "created_at": r.created_at,
                   "title": r.title, "messages": r.messages, "model": r.model, "gent_asks": r.gent_asks}
                  for k, r in state["snap"].rows.items()]
         child = f"new{next(counter)}"
         siblings = state["snap"].children.get(parent, [])
         nodes.append({"id": child, "parent": parent, "fork": len(siblings) + 1, "created_at": "2026-02-01",
-                      "title": title})
+                      "title": None})
         links = [(m, s) for m, ss in state["snap"].sources.items() for s in ss]
         rows, _ = rows_of(nodes)
         state["snap"] = tools.build_snapshot(rows, links)
@@ -168,11 +168,11 @@ def test_asking_a_card_that_holds_his_answer_is_refused(gent):
 
 
 def test_branching_an_empty_card_he_just_opened_is_refused(gent):
-    gent.call("branch", title="Imaging")
-    out = gent.call("branch", title="Therapeutics")
+    gent.call("branch")
+    out = gent.call("branch")
     assert "is empty" in out["error"] and gent.run.cwd == "new1"
     gent.call("ask", card=".", question="q")  # asked: now it may have branches
-    assert "error" not in gent.call("branch", title="Deeper")
+    assert "error" not in gent.call("branch")
 
 
 def test_a_card_with_more_than_four_branches_says_so(gent):
@@ -184,12 +184,11 @@ def test_a_card_with_more_than_four_branches_says_so(gent):
 
 def test_bulk_ask_is_branch_ask_cd_for_each_question(gent):
     steps = []
-    out = asyncio.run(tools.call_tool(gent.run, "bulk_ask", {"under": ".", "questions": [{"question": "q1", "title": "One"}, "q2"]},
+    out = asyncio.run(tools.call_tool(gent.run, "bulk_ask", {"under": ".", "questions": [{"question": "q1"}, "q2"]},
                                       lambda name, args, result: steps.append((name, result.get("cwd", {}).get("address")))))
     assert steps == [("cd", "1"), ("branch", "1.3"), ("ask", "1.3"), ("cd", "1"), ("branch", "1.4"), ("ask", "1.4"), ("cd", "1")]
     assert out["asking"] == ["1.3", "1.4"] and out["cwd"]["address"] == "1"
     assert [q for _, q, _ in gent.asked] == ["q1", "q2"]
-    assert gent.state["snap"].rows["new1"].title == "One"
     assert "error" in gent.call("bulk_ask", under=".", questions=[])
     assert "error" in gent.call("bulk_ask", under=".", questions=[{"question": ""}])  # checked before anything is created
     assert "Name the card" in gent.call("bulk_ask", questions=["q"])["error"]
@@ -258,7 +257,7 @@ def test_wait_returns_what_arrived_or_times_out(gent):
 
 
 def test_branch_moves_into_the_new_branch(gent):
-    out = gent.call("branch", title="Side")
+    out = gent.call("branch")
     assert out["cwd"]["address"] == "1.3" and out["cwd"]["title"] == "Side"
     assert gent.run.cwd == out["cwd"]["id"]
 
