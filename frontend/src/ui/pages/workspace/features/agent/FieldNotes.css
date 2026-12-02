@@ -116,24 +116,30 @@
   color: var(--color-text-muted);
 }
 
-/* The bookmarks: a sticky note on each leaf's left edge, sticking out at the side, a touch askew, staggered so both
- * show. Pointing at one pulls it out a little. It turns with its leaf, so the to-do note sticks out from behind the
- * pad once that leaf is over (FieldNotes.tsx). */
+/* The bookmarks: a sticky note stuck to each leaf's left edge, its stuck end tucked behind the page (clipped where it
+ * would overlap), the rest sticking out at the side, a touch staggered so both show. Pointing at one pulls it out a
+ * little: it grows outward from the page, which stays put. It turns with its leaf, so the to-do note sticks out from
+ * behind the pad once that leaf is over (FieldNotes.tsx).
+ * The note is turned 180deg to read bottom to top, so its physical left is the end stuck under the page and its
+ * physical right the free end: it is the padding on the right that pulls out. */
 .field-notes-tab {
   --note: var(--color-tag-ochre);
+  --tuck: 0.4rem; /* how far under the page */
+  --out: 0rem; /* how far pulled out, past its resting length */
   position: absolute;
   right: 100%;
   top: 2.6rem;
+  margin-right: calc(var(--tuck) * -1);
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.55rem 0.3rem 0.55rem 0.35rem;
+  padding: 0.55rem calc(0.3rem + var(--out)) 0.55rem calc(0.35rem + var(--tuck));
   writing-mode: vertical-rl;
   rotate: 180deg; /* read bottom to top, like a spine */
+  clip-path: inset(0 0 0 var(--tuck)); /* the tucked part stays out of sight behind the page */
   border: 0;
   border-radius: 2px 0 0 2px;
   background: var(--texture-grain), color-mix(in srgb, var(--note) 42%, var(--color-surface));
-  box-shadow: -1px 1px 2px var(--color-string-shadow);
   color: var(--color-text-on-paper);
   font: inherit;
   font-size: var(--font-size-xs);
@@ -141,8 +147,17 @@
   white-space: nowrap;
   cursor: pointer;
   backface-visibility: hidden;
-  translate: 0 0;
-  transition: translate var(--motion-spring) var(--ease-spring);
+  transition: padding var(--motion-spring) var(--ease-spring);
+}
+
+/* the page casts a little shade on the note where it goes under */
+.field-notes-tab::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 0.5rem;
+  background: linear-gradient(to left, rgb(0 0 0 / 0.16), transparent);
+  pointer-events: none;
 }
 
 .field-notes-tab[data-tab="note"] {
@@ -152,13 +167,17 @@
 
 /* pulled out a little to look */
 .field-notes-tab:is(:hover, :focus-visible) {
-  translate: 0.3rem 0; /* rotated: + is outwards */
+  --out: 0.35rem;
 }
 
 /* the page that's open: its note stands out a touch further, and darker */
 .field-notes-tab[aria-pressed="true"] {
-  padding-left: 0.55rem;
+  --out: 0.2rem;
   background: var(--texture-grain), color-mix(in srgb, var(--note) 58%, var(--color-surface));
+}
+
+.field-notes-tab[aria-pressed="true"]:is(:hover, :focus-visible) {
+  --out: 0.55rem;
 }
 
 .field-notes-tab:focus-visible {
