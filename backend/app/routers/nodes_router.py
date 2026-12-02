@@ -174,7 +174,7 @@ ASK_USER_TOOL = {"type": "function", "function": {
     "name": "ask_user",
     "description": "Ask the user multiple-choice questions when you are unsure what they want (which reading of the "
                    "question, which scope, which option to pursue). Mark the option you'd pick as recommended. "
-                   "Your reply ends after asking; the research continues in the tangent their answer opens. Don't "
+                   "Your reply ends after asking; the research continues in the branch their answer opens. Don't "
                    "ask what you can find out yourself.",
     "parameters": {"type": "object", "properties": {"questions": questions.QUESTIONS_PARAM}, "required": ["questions"]},
 }}
@@ -214,7 +214,7 @@ async def _ask_user(user_id: UUID, node_id: UUID, call: dict, model: str) -> dic
         card = await questions.ask(db, parent, user_id, asked, {"by": "node", "model": model, "origin": str(node_id)})
         await db.commit()
         return {"ok": "Asked. The user answers on the question card under this one, and the research continues in "
-                      "the tangent their answer opens. Now end your reply in one short sentence saying what you asked "
+                      "the branch their answer opens. Now end your reply in one short sentence saying what you asked "
                       "and why.", "card": str(card.id)}
 
 
