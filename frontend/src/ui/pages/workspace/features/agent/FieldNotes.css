@@ -120,8 +120,8 @@
  * would overlap), the rest sticking out at the side, a touch staggered so both show. Pointing at one pulls it out a
  * little: it grows outward from the page, which stays put. It turns with its leaf, so the to-do note sticks out from
  * behind the pad once that leaf is over (FieldNotes.tsx).
- * The note is turned 180deg to read bottom to top, so its physical left is the end stuck under the page and its
- * physical right the free end: it is the padding on the right that pulls out. */
+ * The note is turned 180deg to read bottom to top, so its physical left is the end stuck under the page: padding
+ * added there lengthens the note outward and carries its words out with it. */
 .field-notes-tab {
   --note: var(--color-tag-ochre);
   --tuck: 0.4rem; /* how far under the page */
@@ -133,7 +133,7 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.55rem calc(0.3rem + var(--out)) 0.55rem calc(0.35rem + var(--tuck));
+  padding: 0.55rem 0.3rem 0.55rem calc(0.35rem + var(--tuck) + var(--out));
   writing-mode: vertical-rl;
   rotate: 180deg; /* read bottom to top, like a spine */
   clip-path: inset(0 0 0 var(--tuck)); /* the tucked part stays out of sight behind the page */
