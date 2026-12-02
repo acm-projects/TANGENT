@@ -262,14 +262,14 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
         initial={confirmedForks.has(id) ? false : { y: -10, scale: 1.04, rotate: lean * 3, opacity: 0 }}
         // Peeled: the hover lift, exaggerated, so the card tips up and away from the tray.
         animate={{
-          y: peeled ? -24 : data.state === "selected" ? -6 : onPath ? -3 : 0,
+          y: peeled ? -24 : data.state === "selected" ? -16 : onPath ? -3 : 0,
           rotate: peeled ? 6 * tilt : rest,
-          scale: data.state === "selected" ? 1.04 : 1,
+          scale: data.state === "selected" ? 1.1 : 1,
           opacity: 1,
           transition: peeled ? spring.peel : undefined,
         }}
         // a card holding its question stays put while its choices are clicked
-        whileHover={{ y: onPath ? -8 : -4, rotate: rest + tilt * 1.5, transition: spring.lift }}
+        whileHover={{ y: data.state === "selected" ? -18 : onPath ? -8 : -4, rotate: rest + tilt * 1.5, transition: spring.lift }}
         // pressed onto its pin as it's picked
         whileTap={{ y: 0, scale: 0.97, rotate: 0, transition: spring.lift }}
         transition={{ ...spring.pin, delay: stagger ? Math.max(0, positionAbsoluteY / ROW_HEIGHT) * 0.12 : 0 }}

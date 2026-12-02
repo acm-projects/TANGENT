@@ -111,22 +111,17 @@
     filter var(--motion-base) var(--ease-out);
 }
 
-/* (four clear drop-shadows first, so it eases into the held card's outline below rather than jumping) */
 .mindmap-node[data-edge="torn"]:is(:hover, :focus-visible, [data-state="path"], [data-state="selected"]) {
-  filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent)
-    drop-shadow(0 0 0 transparent)
-    drop-shadow(0 2px 2px color-mix(in srgb, var(--color-string-shadow) 30%, transparent))
+  filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--color-string-shadow) 30%, transparent))
     drop-shadow(0 14px 24px color-mix(in srgb, var(--color-string-shadow) 80%, transparent));
 }
 
-/* the card held up (picked, or the one whose part of the chat is being read) is outlined in the user's red. A border
- * or outline would be clipped square by the tear, so four hairline drop-shadows, one per side, trace the paper's own
- * ragged edge; the lift stays under them. */
+/* the card held up (picked, or the one whose part of the chat is being read) is lifted well off the board, so its
+ * shadow falls further and softer than the rest of the thread's */
 .mindmap-node:is([data-edge="torn"], [data-material="ink"])[data-state="selected"] {
-  filter: drop-shadow(1.5px 0 0 var(--color-string)) drop-shadow(-1.5px 0 0 var(--color-string))
-    drop-shadow(0 1.5px 0 var(--color-string)) drop-shadow(0 -1.5px 0 var(--color-string))
-    drop-shadow(0 2px 2px color-mix(in srgb, var(--color-string-shadow) 30%, transparent))
-    drop-shadow(0 14px 24px color-mix(in srgb, var(--color-string-shadow) 80%, transparent));
+  /* the shadow colour's own alpha is too light for this height, so its opacity is set here */
+  filter: drop-shadow(0 6px 6px rgb(from var(--color-string-shadow) r g b / 0.3))
+    drop-shadow(0 30px 38px rgb(from var(--color-string-shadow) r g b / 0.55));
 }
 
 .mindmap[data-focused] .mindmap-edge:not(.mindmap-edge-path) {
@@ -187,7 +182,7 @@
   color: var(--color-text-secondary);
 }
 
-/* picked: it lifts, straightens and grows (MindMapNode.tsx), outlined, its pin and string in the user's red */
+/* picked: it lifts well off the board, straightens and grows (MindMapNode.tsx), its pin and string in the user's red */
 .mindmap-node[data-state="selected"] {
   color: var(--color-text);
 }
