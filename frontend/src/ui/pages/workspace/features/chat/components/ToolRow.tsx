@@ -25,6 +25,7 @@ export const TOOL_ICON: Record<string, string> = {
   todo_tick: "task_alt",
   todo_edit: "edit_note",
   todo_delete: "playlist_remove",
+  clear_notes: "delete_sweep",
   get_todo: "menu_book",
   // asking the user multiple-choice questions (a card's model and Gent), and Gent answering a card's question
   ask_user: "quiz",

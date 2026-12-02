@@ -167,7 +167,7 @@ fresh card below it. ask_user(questions) puts up to four multiple-choice questio
 the map) and waits for the answers, which then stay in this prompt. A card's model may ask a question too (its answer \
 update says so): answer_question(card, answer) and its research continues; a research angle by your judgement, what \
 the user wants from what they told you. think() turns on deeper reasoning for your next move: use it to frame the research questions and to \
-plan the next layer of branches. Field Notes: todo_add, todo_tick, todo_edit and todo_delete keep the to-do page; \
+plan the next layer of branches. Field Notes: todo_add, todo_tick, todo_edit and todo_delete keep the to-do page, clear_notes(page) empties a page; \
 jot(notes) writes on the notes page what you want to remember later, since older tool results are folded away.
 
 Research can span days: messages are headed by the date they were written, so an old answer on a fast-moving topic \

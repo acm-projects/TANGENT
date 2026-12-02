@@ -205,6 +205,10 @@ GENT_TOOLS = [
           {"id": _NOTE}),
     _tool("todo_edit", "Reword a Field Notes item (a task or a note).", {"id": _NOTE, "text": {"type": "string"}}, ["id", "text"]),
     _tool("todo_delete", "Strike an item (a task or a note) from your Field Notes.", {"id": _NOTE}, ["id"]),
+    _tool("clear_notes", "Empty a page of your Field Notes at once: the to-do page, the notes page, or both. Use it when "
+                         "the user asks to clear them, or to start a new task's plan from a clean page.",
+          {"page": {"type": "string", "enum": ["todo", "note", "both"], "description": "Which page to empty"}},
+          ["page"]),
     _tool("get_todo", "Print your Field Notes."),
     _tool("ask_user", "Ask the user multiple-choice questions when, after reading the tree, you are still unsure "
                       "what they want (which reading of the task, which scope, which option). They pop up on your dock, "
@@ -222,7 +226,7 @@ GENT_TOOLS = [
     scopes.SET_SCOPE,
 ]
 
-NOTE_TOOLS = {"todo_add", "jot", "todo_tick", "todo_edit", "todo_delete", "get_todo"}
+NOTE_TOOLS = {"todo_add", "jot", "todo_tick", "todo_edit", "todo_delete", "clear_notes", "get_todo"}
 # changing the tree needs a plan: with no open Field Notes these are refused (looking around is always allowed)
 NEEDS_PLAN = {"ask", "branch", "bulk_ask", "merge", "rm", "compact"}  # tag is a marker: never blocked
 PLAN_FIRST = ("Plan first: your Field Notes have no open tasks. jot() your working hypothesis, then write the phases of "
@@ -1147,6 +1151,15 @@ async def todo_delete(run: Run, id) -> dict:
     return _notes_changed(run)
 
 
+async def clear_notes(run: Run, page=None) -> dict:
+    if page not in ("todo", "note", "both"):
+        return {"error": 'page must be "todo", "note" or "both"'}
+    keep = [n for n in run.notes if page != "both" and is_task(n) != (page == "todo")]
+    cleared = len(run.notes) - len(keep)
+    run.notes[:] = keep
+    return {**_notes_changed(run), "cleared": cleared}
+
+
 async def get_todo(run: Run) -> dict:
     return {"notes": print_notes(run.notes)}
 
@@ -1176,7 +1189,7 @@ async def set_scope(run: Run, kind=None, goal=None, target=None) -> dict:
 _HANDLERS = {f.__name__: f for f in (cd, ls, cat, tree, search, ask, wait, branch, merge, rm, compact, tag,
                                      lookup, selected, sources, search_sources, add_source,
                                      think, set_scope,
-                                     todo_add, jot, todo_tick, todo_edit, todo_delete, get_todo, ask_user, answer_question)}
+                                     todo_add, jot, todo_tick, todo_edit, todo_delete, clear_notes, get_todo, ask_user, answer_question)}
 
 
 # --- procedures: one call in Gent's context, a fixed list of the tools above underneath -----------------------------
