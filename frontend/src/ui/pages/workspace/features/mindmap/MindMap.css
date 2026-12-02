@@ -31,7 +31,7 @@
 .mindmap .mindmap-edge .react-flow__edge-path {
   fill: none;
   stroke: var(--color-text-faint);
-  stroke-width: 2;
+  stroke-width: 3.5;
   stroke-linecap: round;
   stroke-dasharray: 1;
   filter: drop-shadow(0 2px 1.5px var(--color-string-shadow));
@@ -40,10 +40,10 @@
     stroke-width var(--motion-base) var(--ease-out);
 }
 
-/* the selected path: pulled taut in red, a little thicker */
+/* the selected path: pulled taut in red, thicker than the rest */
 .mindmap .mindmap-edge-path .react-flow__edge-path {
   stroke: var(--color-string);
-  stroke-width: 2.6;
+  stroke-width: 5.5;
 }
 
 /* Traced (hovering a card, MindMap.tsx): its thread back to the case pulls
@@ -54,7 +54,7 @@
 
 .mindmap .mindmap-edge[data-traced]:not(.mindmap-edge-path) .react-flow__edge-path {
   stroke: var(--color-text-secondary);
-  stroke-width: 2.4;
+  stroke-width: 4.2;
 }
 
 .mindmap .mindmap-edge[data-traced]:not(.mindmap-edge-path) .mindmap-string-end {

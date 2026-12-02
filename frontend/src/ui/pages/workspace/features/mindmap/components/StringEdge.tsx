@@ -30,7 +30,7 @@ export function StringEdge({ sourceX, sourceY, targetX, targetY, sourcePosition,
         // pathLength 1 lets CSS draw it with a dash of 1, whatever its real length
         <path d={path} pathLength={1} {...landing} className="react-flow__edge-path" />
       )}
-      <circle cx={sourceX} cy={sy} r={3} {...landing} className="mindmap-string-end" />
+      <circle cx={sourceX} cy={sy} r={4.5} {...landing} className="mindmap-string-end" />
     </>
   );
 }
