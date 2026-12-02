@@ -230,8 +230,11 @@
   rotate: var(--magnet-tilt, 0deg);
 }
 
-.gent-dock:not([data-mode="chat"]):active {
-  scale: 0.96;
+/* only the closed dock gives when pressed, and from wherever the magnet has drawn it: the pill's buttons press on their
+ * own, and a whole-dock squeeze anchored on the far side pulled the near end (the send button) out from under the
+ * pointer mid-click */
+.gent-dock[data-mode="circle"]:active {
+  scale: calc(0.96 * var(--magnet-sx, 1)) calc(0.96 * var(--magnet-sy, 1));
 }
 
 .gent-socket {
