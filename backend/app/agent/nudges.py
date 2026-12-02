@@ -29,8 +29,9 @@ DEPTH = ("Depth check: this research is now {layers} layers below where you star
          "still serves the question; go wide or synthesise rather than ever deeper.")
 DEPTH_STOP = ("You are {layers} layers below where you started ({start}). You should get to a stopping point now: "
               "finish the branch you are in, then merge what you have and synthesise.")
-OPEN_NOTES = ("You haven't finished: these tasks are still open: {open}. Work on them now, or todo_tick() off the ones that "
-              "are done and todo_delete() the ones you've dropped. Only finish when nothing is open.")
+OPEN_NOTES = ("You haven't finished: these tasks are still open: {open}. Work on them now. todo_tick() a task only "
+              "when the tree shows it done (its cards exist and are answered), and todo_delete() the ones you've "
+              "dropped. Only finish when nothing is open.")
 OPEN_NOTES_LAST = ("Still open: {open}. This is the last reminder. Finish each of them, or delete it and "
                    "say why in your reply.")
 UNEXPLORED = ("These survey branches were never followed up: {cards}. Each mapped part of the question; ask what it "
@@ -132,12 +133,12 @@ def unexplored(run: tools.Run, n: Nudges, reply: str) -> Optional[str]:
 def _too_shallow(run: tools.Run, n: Nudges) -> Optional[tuple[int, list[str]]]:
     """(generations, the deepest cards) when his answered questions this run are fewer than MIN_GENERATIONS deep: a
     card's generation is 1 + the most of any card he asked above it (merges don't count). None when deep enough, or
-    with fewer than two answers (not a research task)."""
+    with no answers (a greeting). One answer counts: a single card asked the whole question is the shallowest research."""
     if n.snap is None:
         return None
     rows = n.snap.rows
     answered = [c for c in run.asked if c in rows and rows[c].messages]
-    if len(answered) < 2:
+    if not answered:
         return None
 
     gens = {c: _generation(run, rows, c) for c in answered}
