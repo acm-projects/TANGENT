@@ -22,7 +22,7 @@ from typing import Any, Callable, Optional
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import text, update
+from sqlalchemy import text
 from sqlalchemy.future import select
 
 from app import database
@@ -47,7 +47,6 @@ ASK_CONCURRENCY = 4  # node answers running at once per run; more queue
 WAIT_SECONDS = 300
 WAIT_GATHER = 20  # seconds wait() keeps listening after the first arrival, while other answers are still coming
 MAX_SEARCH = 20
-MAX_TITLE = 200
 MAX_MERGE = 8  # labels flatten() renders (a-h)
 MAX_BRANCHES = 4  # past this many branches on one card, Gent is told to dig under them instead of adding more
 # nudges that ride on a tool's result (the router emits them like any other nudge; app/agent/nudges.py)
@@ -142,19 +141,19 @@ GENT_TOOLS = [
                   "a question's answer has no timeout).",
           {"for": {"type": "string", "enum": ["answer", "user", "question", "any"], "description": "Default 'any'"},
            "timeout": {"type": "integer", "description": f"Seconds, 1-{WAIT_SECONDS} (default {WAIT_SECONDS})"}}),
-    _tool("branch", "Open one empty branch under a node (default: the one you are on) and move into it.",
-          {"node": {**_WHERE, "description": 'Where to branch from (default ".", where you are)'},
-           "title": {"type": "string", "description": "Optional title"}}),
+    _tool("branch", "Open one empty branch under a node (default: the one you are on) and move into it. It is named "
+                    "from the first question asked in it.",
+          {"node": {**_WHERE, "description": 'Where to branch from (default ".", where you are)'}}),
     _tool("bulk_ask", "Open one new branch per question under a card and ask each its question; the answers come in "
                       "the background, in parallel. Use it when a line of inquiry splits into angles, sub-questions or "
-                      "options. You end on the card they branch from.",
+                      "options. Each new card is named from its question. You end on the card they branch from.",
           {"under": {**_WHERE, "description": "The card to branch under: its name, or \".\" for where you are"},
            "questions": {"type": "array", "items": {"type": "object", "properties": {
-              "question": {"type": "string"}, "title": {"type": "string"}}, "required": ["question"]}}},
+              "question": {"type": "string"}}, "required": ["question"]}}},
           ["under", "questions"]),
-    _tool("merge", f"Merge 2-{MAX_MERGE} leaf nodes into a new node and move into it; then ask it to synthesise them.",
-          {"nodes": {"type": "array", "items": {"type": "string"}, "description": "The leaves' names"},
-           "title": {"type": "string", "description": "Optional title"}}, ["nodes"]),
+    _tool("merge", f"Merge 2-{MAX_MERGE} leaf nodes into a new node and move into it; then ask it to synthesise them "
+                   "(it is named from that question).",
+          {"nodes": {"type": "array", "items": {"type": "string"}, "description": "The leaves' names"}}, ["nodes"]),
     _tool("rm", "Permanently delete a node and every branch below it. The root can't be deleted. Deleting cards that "
                 "hold answers throws research away: you are asked to confirm first.",
           {"target": {**_WHERE, "description": 'The node to delete ("." for where you are)'},
@@ -467,10 +466,6 @@ async def _writable(run: Run) -> None:
     if owner != run.user_id:
         raise HTTPException(403, "Only the project owner can change the tree")
     run.owner = True
-
-
-def _title(value) -> str | None:
-    return (str(value).strip()[:MAX_TITLE] or None) if value else None
 
 
 def _excerpt(query: str, *fields) -> str:
@@ -857,17 +852,16 @@ async def answer_question(run: Run, card=None, answer=None) -> dict:
     return result
 
 
-async def _new_branch(run: Run, parent: UUID, title=None) -> UUID:
+async def _new_branch(run: Run, parent: UUID) -> UUID:
     async with _session(run.user_id) as db:
         node = await db.get(Node, parent)
         child = await nodes_router._create_child(
             db, tree_id=node.tree_id, project_id=run.project_id, parent_id=parent, user_id=run.user_id)
-        child.title = _title(title)
         await db.commit()
         return child.id
 
 
-async def branch(run: Run, node=".", title=None, _fan=False) -> dict:
+async def branch(run: Run, node=".", title=None, _fan=False) -> dict:  # title: ignored, cards are named from their question
     await _writable(run)
     snap, _ = await _here(run)
     parent = _resolve(snap, run, node)
@@ -878,7 +872,7 @@ async def branch(run: Run, node=".", title=None, _fan=False) -> dict:
         at = snap.address[parent]
         return {"error": f"{at} is empty: you just opened it. Ask here first, or cd .. and open its siblings there "
                          "(better: bulk_ask them all at once)."}
-    child = await _new_branch(run, parent, title)
+    child = await _new_branch(run, parent)
     run.opened.add(child)
     run.emit("tree", {})
     snap, _ = await _here(run)
@@ -888,7 +882,7 @@ async def branch(run: Run, node=".", title=None, _fan=False) -> dict:
     return out
 
 
-async def merge(run: Run, nodes, title=None) -> dict:
+async def merge(run: Run, nodes, title=None) -> dict:  # title: ignored, the merge is named from its question
     if not isinstance(nodes, list) or not 2 <= len(nodes) <= MAX_MERGE:
         return {"error": f"nodes must list 2 to {MAX_MERGE} leaves"}
     await _writable(run)
@@ -904,10 +898,6 @@ async def merge(run: Run, nodes, title=None) -> dict:
         merged = await nodes_router.merge_nodes(nodes_router.MergeRequest(source_leaf_ids=ids), db, user)
         merged_id = merged.id
         run.opened.add(merged_id)  # his card: the finish checks count it
-        if title := _title(title):
-            await _as_user(db, run.user_id)  # the route's commit ended the transaction that carried it
-            await db.execute(update(Node).where(Node.id == merged_id).values(title=title))
-            await db.commit()
     run.emit("tree", {})
     snap, _ = await _here(run)
     return _arrive(run, snap, merged_id)
@@ -1164,13 +1154,13 @@ def _bulk_ask(questions, under=None) -> list[tuple[str, dict]]:
     if under in (None, ""):
         raise HTTPException(400, "Name the card to branch under: bulk_ask(under, questions), with its name")
     if not isinstance(questions, list) or not questions:
-        raise HTTPException(400, "questions must list at least one {question, title?}")
+        raise HTTPException(400, "questions must list at least one {question}")
     steps = [("cd", {"to": under})]
     for item in questions:
         item = {"question": item} if isinstance(item, str) else item
         if not isinstance(item, dict):
-            raise HTTPException(400, "each question must be {question, title?}")
-        steps += [("branch", {"title": item.get("title"), "_fan": True}),
+            raise HTTPException(400, "each question must be {question}")
+        steps += [("branch", {"_fan": True}),
                   ("ask", {"card": ".", "question": _question(item.get("question"))}), ("cd", {"to": ".."})]
     return steps
 

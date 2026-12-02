@@ -44,8 +44,8 @@ def test_gent_tools_end_to_end(monkeypatch):
         chats = lambda nid: c.get(f"/nodes/{nid}", headers=auth).json()["chats"]
 
         # branch moves in; ask saves the exchange there, marked as Gent's
-        a = run("branch", title="Alpha")["cwd"]
-        assert a["address"] == "1.1" and a["title"] == "Alpha" and str(gent.cwd) == a["id"]
+        a = run("branch")["cwd"]
+        assert a["address"] == "1.1" and str(gent.cwd) == a["id"]
         asked = run("ask", question="pingA")
         assert asked["preview"] == "pong"
         assert [(m["content"], m.get("author")) for m in chats(a["id"])] == [("pingA", "gent"), ("pong", None)]
@@ -53,9 +53,9 @@ def test_gent_tools_end_to_end(monkeypatch):
         assert "has branches" in run("ask", question="hi")["error"]
 
         # bulk_ask: one branch per question, all answered and saved
-        out = run("bulk_ask", questions=[{"question": "pingB"}, {"question": "pingC", "title": "Gamma"}])
+        out = run("bulk_ask", questions=[{"question": "pingB"}, {"question": "pingC"}])
         b, d = out["branches"]
-        assert (b["address"], d["address"], d["title"]) == ("1.2", "1.3", "Gamma") and str(gent.cwd) == root
+        assert (b["address"], d["address"]) == ("1.2", "1.3") and str(gent.cwd) == root
         assert [m["content"] for m in chats(d["id"])] == ["pingC", "pong"]
 
         # ls, cd and cat
@@ -71,8 +71,8 @@ def test_gent_tools_end_to_end(monkeypatch):
 
         # merge moves into the joint node; rm takes a subtree (a merge hangs under its first source, so it goes too)
         # and moves Gent up
-        m = run("merge", nodes=["1.1", "1.2", "1.3"], title="All")["cwd"]
-        assert m["address"] == "J1" and m["title"] == "All"
+        m = run("merge", nodes=["1.1", "1.2", "1.3"])["cwd"]
+        assert m["address"] == "J1"
         run("cd", to="1.1")
         child = run("branch")["cwd"]
         gone = run("rm", target="1.1")
