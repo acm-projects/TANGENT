@@ -141,7 +141,8 @@
   clip-path: inset(0 0 0 var(--tuck)); /* the tucked part stays out of sight behind the page */
   border: 0;
   border-radius: 2px 0 0 2px;
-  background: var(--texture-grain), color-mix(in srgb, var(--note) 42%, var(--color-surface));
+  background: var(--texture-grain);
+  background-color: color-mix(in srgb, var(--note) 42%, var(--color-surface));
   color: var(--color-text-on-paper);
   font: inherit;
   font-size: var(--font-size-xs);
@@ -150,10 +151,14 @@
   cursor: pointer;
   backface-visibility: hidden;
   z-index: 0;
-  /* going on top, or back under, happens as the turning leaf passes over the top, not at the click */
-  --swap: calc(var(--motion-turn) * 0.45);
+  /* Going on top of its page, or back under, happens out of sight, where a turning leaf covers the note's tucked end.
+   * Going under (this rule): late, once its leaf has gone behind the pad (the to-do note) or the landing leaf lies
+   * over it (the notes note). Coming on top (the open page's rule, below): early, under the leaf being lifted off
+   * (the notes note) or while its leaf is still behind the pad (the to-do note). */
+  --swap: calc(var(--motion-turn) * 0.9);
   transition:
     padding var(--motion-spring) var(--ease-spring),
+    background-color var(--motion-turn) var(--ease-out),
     z-index 0s var(--swap),
     clip-path 0s var(--swap);
 }
@@ -189,10 +194,11 @@
 /* the page that's open: its note stands out a touch further, and darker */
 .field-notes-tab[aria-pressed="true"] {
   --out: 0.2rem;
+  --swap: calc(var(--motion-turn) * 0.1);
   z-index: 2; /* the open page's note lies on top of it: no longer tucked under, no shade, over its content */
   /* an inset, not none: none can't be transitioned to, so it would skip the swap's delay and change at the click */
   clip-path: inset(0);
-  background: var(--texture-grain), color-mix(in srgb, var(--note) 58%, var(--color-surface));
+  background-color: color-mix(in srgb, var(--note) 58%, var(--color-surface));
 }
 
 .field-notes-tab[aria-pressed="true"]::after {
