@@ -179,6 +179,14 @@ GENT_TOOLS = [
     _tool("add_source", "Keep a paper in the project's sources (its full text is fetched in the background), e.g. "
                         "one a card mentioned without keeping it.",
           {"paper": {"type": "string", "description": "The paper id, e.g. 'p12' (or a DOI / arXiv id)"}}, ["paper"]),
+    _tool("lookup", "Which card the user means by a number from the map, like 1.4 or J1: its name, title and parent, "
+                    "read from the tree as it is right now. The numbers renumber whenever cards are added, deleted or "
+                    "merged, so look a number up every time the user mentions one, just before you act on it; never "
+                    "reuse what an earlier lookup said. Give it names as well to get their current numbers. It "
+                    "doesn't move you.",
+          {"numbers": {"type": "array", "items": {"type": "string"},
+                       "description": 'Map numbers like "1.4" or "J1" (or card names, for their numbers)'}},
+          ["numbers"]),
     _tool("selected", "Which card the user has selected on the map right now (it changes as they click around): its "
                       "name, title and branches. Use it when the user says 'this card', 'here' or 'the selected one'. "
                       "It doesn't move you."),
@@ -1079,6 +1087,29 @@ async def add_source(run: Run, paper) -> dict:
     return await paper_service.add_source(paper, project_id=run.project_id)
 
 
+async def lookup(run: Run, numbers=None) -> dict:
+    """Map numbers (exhibit labels, which shift as siblings come and go) -> the cards they are now; names -> numbers."""
+    if isinstance(numbers, str):
+        numbers = [numbers]
+    if not isinstance(numbers, list) or not numbers:
+        return {"error": "numbers must list at least one map number, like [\"1.4\"]"}
+    snap, _ = await _here(run)  # fresh: a number means whatever it means right now
+    found = []
+    for raw in numbers[:MAX_SEARCH]:
+        said = str(raw).strip().strip("`")
+        node = snap.by_exhibit.get(said) or snap.by_exhibit.get(said.upper())
+        if node is None and said in snap.by_address:
+            node = snap.by_address[said]
+        if node not in snap.rows:
+            found.append({"number": said, "error": "no card has this number now; use tree() to see the tree"})
+            continue
+        parent = snap.rows[node].parent_id
+        found.append({"number": snap.exhibit.get(node), **_ref(snap, node),
+                      "parent": snap.address.get(parent) if parent in snap.rows else None,
+                      "branches": len(snap.children.get(node, []))})
+    return {"cards": found, "note": "Numbers change as the tree changes: look them up again next time."}
+
+
 async def selected(run: Run) -> dict:
     snap, _ = await _here(run)
     if run.selected not in snap.rows:
@@ -1143,7 +1174,7 @@ async def set_scope(run: Run, kind=None, goal=None, target=None) -> dict:
 
 
 _HANDLERS = {f.__name__: f for f in (cd, ls, cat, tree, search, ask, wait, branch, merge, rm, compact, tag,
-                                     selected, sources, search_sources, add_source,
+                                     lookup, selected, sources, search_sources, add_source,
                                      think, set_scope,
                                      todo_add, jot, todo_tick, todo_edit, todo_delete, get_todo, ask_user, answer_question)}
 

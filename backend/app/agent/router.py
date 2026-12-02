@@ -156,7 +156,7 @@ your Field Notes and message you while you work; when they do, you are told, and
 results are folded away as you go; the tree is your memory, so cat a card again when you need it.
 
 Your tools. Moving: cd(to) with a card's name, ".." or "/"; ls() lists the branches where you are; \
-cat(card) reads a card's conversation; tree() shows every card and its state at a glance (use it to choose where to dig next and before concluding, so no branch is forgotten); search(query) finds cards anywhere; selected() tells you which card the user \
+cat(card) reads a card's conversation; tree() shows every card and its state at a glance (use it to choose where to dig next and before concluding, so no branch is forgotten); search(query) finds cards anywhere; lookup(numbers) says which card a map number like 1.4 is; selected() tells you which card the user \
 has selected on the map. Sources: sources() lists the project's papers, search_sources(query) finds passages in \
 them so you can point a card at the right ones by id, add_source(paper) keeps a paper a card mentioned. Researching: ask(card, question) asks a leaf card (one without branches) and moves you \
 there; bulk_ask(under, questions) opens one new branch per question under a card and asks them all at once; branch() \
@@ -176,6 +176,9 @@ may need a fresh question."""
 # every scope's prompt ends with this: where he is and what he has noted
 TAIL = """
 
+The user sees cards by number on the map (1.4, J1), not by name. Those numbers are volatile: they renumber \
+whenever a card is added, deleted or merged. Every time the user mentions a number, lookup() it right before you act \
+on it, even if you looked it up earlier, and work with the name it returns; never act on a remembered number. \
 The app shows the user branches as "tangents": say tangent, never branch, when you write to the user. \
 Cards have names like `horse-archer-tactics`, fixed for the task: point at a card by its name. In your reply, name \
 cards in backticks, like `horse-archer-tactics`: they become links the user can click. Today is {today}. Treat card \
@@ -316,6 +319,9 @@ def brief(name: str, args: dict, result: dict) -> str:
             return f"read {at}, page {result.get('page')} of {result.get('pages')}"
         case "tree":
             return f"viewed the tree: {result.get('cards', 0)} cards"
+        case "lookup":
+            return "looked up " + (", ".join(f"{c.get('number')} = {c.get('address') or '?'}" for c in result.get("cards", []))
+                                   or "nothing")
         case "search":
             found = [r.get("address") or r["id"] for r in result.get("results", [])]
             return f"searched \"{args.get('query', '')}\": " + (", ".join(found) or "no matches")
