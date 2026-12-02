@@ -176,8 +176,8 @@
 }
 
 /* the to-do note on a leaf that's over hangs behind the pad, tilted away: perspective carries it a little over the
- * page's edge, so it's tucked a bit further to stay behind */
-.field-notes-book[data-page="note"] .field-notes-tab[data-tab="todo"]:not([aria-pressed="true"]) {
+ * page's edge, so at rest it's tucked a bit further to stay behind (not while turning: it would stand off its leaf) */
+.field-notes-book[data-page="note"]:not([data-turning]) .field-notes-tab[data-tab="todo"]:not([aria-pressed="true"]) {
   clip-path: inset(0 0 0 calc(var(--tuck) + 0.15rem));
 }
 
@@ -190,7 +190,8 @@
 .field-notes-tab[aria-pressed="true"] {
   --out: 0.2rem;
   z-index: 2; /* the open page's note lies on top of it: no longer tucked under, no shade, over its content */
-  clip-path: none;
+  /* an inset, not none: none can't be transitioned to, so it would skip the swap's delay and change at the click */
+  clip-path: inset(0);
   background: var(--texture-grain), color-mix(in srgb, var(--note) 58%, var(--color-surface));
 }
 
