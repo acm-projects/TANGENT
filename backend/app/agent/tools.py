@@ -61,6 +61,9 @@ RM_CONFIRM = ("Not deleted yet: {at} holds research ({cards} have answers). Dele
               "is not a reason (branch under it instead). To delete anyway, call rm again with confirm=true.")
 READ_FIRST = ("Review the tree before asking the user: search() the question's keyword and cat() the cards that bear on "
               "it. Then ask only what the tree can't tell you, with options drawn from what you read.")
+SAME_QUESTION = 0.85  # share of content words two questions have in common to count as the same question
+DUPLICATE = ("Not asked: {at} was already asked this: \"{asked}\". Don't ask a sibling the same question again: "
+             "cat({at}) to read its answer, then ask what that answer leaves open, under {at}.")
 CROWDED = ("{at} now has {n} branches. Don't add more here: dig under the strongest of them, asking what their answers "
            "raised.")
 
@@ -86,6 +89,7 @@ class Run:
     gate: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(ASK_CONCURRENCY))
     opened: set = field(default_factory=set)  # cards Gent opened this run (branch), to stop empty chains
     asked: set = field(default_factory=set)  # cards Gent has asked this run
+    questions: dict = field(default_factory=dict)  # card -> the question Gent asked it this run (saved ones: gent_question)
     read: bool = False  # Gent has cat()-ed a card this run: he asks the user only after reading the case
     selected: Optional[UUID] = None  # the card the user has selected on the map (the client reports changes)
     home: Any = None  # the card the task started on: questions to the user hang there
@@ -253,7 +257,9 @@ _TREE_SQL = text("""
     SELECT n.id, n.parent_id, n.title, n.summary, n.model, n.fork_index, n.created_at, n.node_type, n.tag,
            CASE WHEN jsonb_typeof(n.chats) = 'array' THEN jsonb_array_length(n.chats) ELSE 0 END AS messages,
            CASE WHEN jsonb_typeof(n.chats) = 'array' THEN (SELECT count(*) FROM jsonb_array_elements(n.chats) m
-                WHERE m->>'author' = 'gent') ELSE 0 END AS gent_asks
+                WHERE m->>'author' = 'gent') ELSE 0 END AS gent_asks,
+           CASE WHEN jsonb_typeof(n.chats) = 'array' THEN (SELECT m->>'content' FROM jsonb_array_elements(n.chats) m
+                WHERE m->>'author' = 'gent' AND m->>'role' = 'user' LIMIT 1) END AS gent_question
     FROM nodes n WHERE n.project_id = :p ORDER BY n.created_at, n.id
 """)
 
@@ -698,6 +704,43 @@ def _start_ask(run: Run, node_id: UUID, address: str, question: str, model: str)
     task.add_done_callback(_inflight.discard)
 
 
+def _stem(word: str) -> str:
+    # shortcut: plural and past-tense endings only, enough to match a reworded repeat; a real stemmer if that misses
+    for end, keep in (("ies", "y"), ("ed", ""), ("s", "")):
+        if word.endswith(end) and len(word) - len(end) >= 4:
+            return word[: -len(end)] + keep
+    return word
+
+
+FILLER = STOPWORDS | {"have", "has", "had", "can", "could", "would", "will", "should", "there", "most", "main"}
+
+
+def _words(question: str) -> set[str]:
+    return {_stem(w) for w in generate_slug(question).split("-") if w and w not in FILLER}
+
+
+def same_question(a: str, b: str) -> bool:
+    """Near enough the same question: most of their content words are shared (word order and phrasing aside)."""
+    wa, wb = _words(a), _words(b)
+    return bool(wa and wb) and len(wa & wb) / len(wa | wb) >= SAME_QUESTION
+
+
+def _asked(run: Run, snap: Snapshot, node: UUID) -> Optional[str]:
+    """The question Gent asked a card: this run's, or the first one saved on it (without its brief)."""
+    if node in run.questions:
+        return run.questions[node]
+    saved = getattr(snap.rows[node], "gent_question", None)
+    return saved.rsplit("My question: ", 1)[-1] if saved else None
+
+
+def duplicate(run: Run, snap: Snapshot, parent, question: str, skip=None) -> Optional[str]:
+    """DUPLICATE for the first card under `parent` already asked `question`, if any."""
+    for kid in snap.children.get(parent, []):
+        if kid != skip and kid in snap.rows and (asked := _asked(run, snap, kid)) and same_question(asked, question):
+            return DUPLICATE.format(at=snap.address.get(kid), asked=asked)
+    return None
+
+
 def _question(value) -> str:
     question = (value or "").strip() if isinstance(value, str) else ""
     if not question or len(question) > 20_000:
@@ -726,6 +769,8 @@ async def ask(run: Run, question, card=None) -> dict:
                          "told you (ask_user() them first if you don't know)."}
     if getattr(snap.rows[here], "gent_asks", 0):  # it already holds one of his answers (the user's own don't count)
         return {"error": SAME_CARD.format(at=snap.address[here])}
+    if refused := duplicate(run, snap, snap.rows[here].parent_id, question, skip=here):
+        return {"error": refused}
     if snap.rows[here].title is None:
         # named before he asks, so the card never reaches his context (or the map's next read) untitled
         if await nodes_router.name_node(run.user_id, here, question):
@@ -733,6 +778,7 @@ async def ask(run: Run, question, card=None) -> dict:
             snap, here = await _here(run)
     _start_ask(run, here, snap.address[here], _briefed(run, snap, here, question), _model_for(snap, here))
     run.asked.add(here)
+    run.questions[here] = question
     out = {"cwd": _ref(snap, here), "asking": True,
            "message": "Asked. The answer comes to you as an update when it is saved; carry on, or wait() for it."}
     return out
@@ -1230,11 +1276,28 @@ async def _resplit(run: Run, under) -> Optional[str]:
     return None
 
 
+async def _repeats(run: Run, steps) -> Optional[str]:
+    """bulk_ask with a question a card under `under` was already asked, or one it lists twice: refused before any
+    branch opens, so no empty card is left behind."""
+    snap, _ = await _here(run)
+    under = _resolve(snap, run, steps[0][1]["to"])
+    seen: list[str] = []
+    for step, args in steps:
+        if step != "ask":
+            continue
+        if refused := duplicate(run, snap, under, args["question"]):
+            return refused
+        if any(same_question(q, args["question"]) for q in seen):
+            return f"Not asked: you listed \"{args['question']}\" twice (or two questions that are the same). Ask it once."
+        seen.append(args["question"])
+    return None
+
+
 async def _procedure(run: Run, name: str, args: dict, on_step) -> dict:
     """Play a procedure's steps through call_tool, exactly as if Gent had made each call; stop at the first failure.
     Gent sees one result: what each step did, in a line."""
     steps = PROCEDURES[name](**args)
-    if name == "bulk_ask" and (refused := await _resplit(run, args.get("under"))):
+    if name == "bulk_ask" and (refused := await _resplit(run, args.get("under")) or await _repeats(run, steps)):
         return {"error": refused}
     done, results = [], []
     for step, step_args in steps:
