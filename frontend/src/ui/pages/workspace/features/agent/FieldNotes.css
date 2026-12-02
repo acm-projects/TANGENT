@@ -12,6 +12,7 @@
   display: flex;
   flex-direction: column;
   margin-top: 0.6rem; /* room for the rings standing above the page */
+  padding: 0; /* the leaves are the pad, edge to edge */
   border-radius: var(--radius-sm);
   pointer-events: auto;
   transform-origin: bottom right;
@@ -115,38 +116,49 @@
   color: var(--color-text-muted);
 }
 
-/* the two pages: small written labels in the heading, the open one underlined by hand */
-.field-notes-pages {
-  margin-inline-start: auto;
-  margin-inline-end: var(--space-1);
-}
-
+/* The bookmarks: a sticky note on each leaf's left edge, sticking out at the side, a touch askew, staggered so both
+ * show. Pointing at one pulls it out a little. It turns with its leaf, so the to-do note sticks out from behind the
+ * pad once that leaf is over (FieldNotes.tsx). */
 .field-notes-tab {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.3em;
-  padding: 0.15rem 0.35rem;
+  --note: var(--color-tag-ochre);
+  position: absolute;
+  right: 100%;
+  top: 2.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.3rem 0.55rem 0.35rem;
+  writing-mode: vertical-rl;
+  rotate: 180deg; /* read bottom to top, like a spine */
   border: 0;
-  border-radius: 2px;
-  background: linear-gradient(178deg, transparent 40%, var(--color-text-secondary) 40% 60%, transparent 60%) 50% 100% /
-    0 2px no-repeat;
-  color: var(--color-text-muted);
+  border-radius: 2px 0 0 2px;
+  background: var(--texture-grain), color-mix(in srgb, var(--note) 42%, var(--color-surface));
+  box-shadow: -1px 1px 2px var(--color-string-shadow);
+  color: var(--color-text-on-paper);
   font: inherit;
   font-size: var(--font-size-xs);
+  letter-spacing: 0.02em;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    color var(--motion-fast) var(--ease-out),
-    background-size var(--motion-base) var(--ease-out);
+  backface-visibility: hidden;
+  translate: 0 0;
+  transition: translate var(--motion-spring) var(--ease-spring);
 }
 
-.field-notes-tab:hover {
-  color: var(--color-text);
+.field-notes-tab[data-tab="note"] {
+  --note: var(--color-tag-sage);
+  top: 7.2rem;
 }
 
+/* pulled out a little to look */
+.field-notes-tab:is(:hover, :focus-visible) {
+  translate: 0.3rem 0; /* rotated: + is outwards */
+}
+
+/* the page that's open: its note stands out a touch further, and darker */
 .field-notes-tab[aria-pressed="true"] {
-  color: var(--color-text);
-  background-size: calc(100% - 0.5rem) 2px;
+  padding-left: 0.55rem;
+  background: var(--texture-grain), color-mix(in srgb, var(--note) 58%, var(--color-surface));
 }
 
 .field-notes-tab:focus-visible {
@@ -155,7 +167,14 @@
 }
 
 .field-notes-tab .field-notes-count {
+  color: var(--color-text-on-paper-muted);
   font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-notes-tab {
+    transition: none;
+  }
 }
 
 /* The leaves. A reporter's pad is bound at the top: the to-do leaf lies on the notes leaf, and turning to the notes
@@ -167,16 +186,17 @@
   flex: 1;
   min-height: 0;
   perspective: 60rem;
-  perspective-origin: 50% 0;
+  perspective-origin: 50% 6px;
   transform-style: preserve-3d;
 }
 
 .field-notes-leaf {
   --motion-turn: 800ms;
   --ease-turn: cubic-bezier(0.5, 0.05, 0.25, 1); /* picked up slowly, swung over, settling behind */
+  --hinge: 6px; /* the rings' wire runs through the punched holes, 6px below the leaf's top: it turns on that */
   position: absolute;
   inset: 0;
-  transform-origin: 50% 0;
+  transform-origin: 50% var(--hinge);
   transform-style: preserve-3d;
   transition: rotate var(--motion-turn) var(--ease-turn);
 }
@@ -191,13 +211,24 @@
   inset: 0;
   border-radius: var(--radius-sm);
   backface-visibility: hidden;
+}
+
+/* At rest the page in view is see-through: the pad's own paper shows, and Gent's ink when he visits (it spills over
+ * the pad, under its content). The other leaf isn't drawn. While a leaf turns, both are paper. */
+.field-notes-back,
+.field-notes-book[data-turning] .field-notes-face {
   background: var(--texture-grain), var(--color-surface);
 }
 
+.field-notes-book:not([data-turning]) .field-notes-leaf:not([data-shown]) .field-notes-face {
+  visibility: hidden;
+}
+
+/* the page's own margins: clear of the holes at the top, the ruled lines running to its edges */
 .field-notes-face {
   display: flex;
   flex-direction: column;
-  padding: var(--space-4) var(--space-3) var(--space-2) 0;
+  padding: var(--space-4) var(--space-3) 0 0;
 }
 
 /* the face's shade as it stands up (past edge-on the face is hidden) */
