@@ -258,7 +258,7 @@ def test_wait_returns_what_arrived_or_times_out(gent):
 
 def test_branch_moves_into_the_new_branch(gent):
     out = gent.call("branch")
-    assert out["cwd"]["address"] == "1.3" and out["cwd"]["title"] == "Side"
+    assert out["cwd"]["address"] == "1.3" and out["cwd"]["title"] == "Untitled"  # named from its first question
     assert gent.run.cwd == out["cwd"]["id"]
 
 

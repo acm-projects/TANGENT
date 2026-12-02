@@ -384,6 +384,7 @@ def test_his_first_move_picks_the_scope_which_sets_his_tools_and_prompt(gent, mo
     gent.script += [
         [calls(call("1", "set_scope", {"kind": "edit", "goal": "delete the empty cards"}))],
         [calls(call("2", "tree", {}))],
+        [calls(call("3", "rm", {"target": "b"}))],  # an edit must change something before it may say so
         [{"text": "Deleted `b`."}],
     ]
     out = gent.post("delete all empty cards")
@@ -391,4 +392,4 @@ def test_his_first_move_picks_the_scope_which_sets_his_tools_and_prompt(gent, mo
     assert first["tools"] == ["set_scope"] and first["tool_choice"]["function"]["name"] == "set_scope"
     assert "bulk_ask" not in second["tools"] and "rm" in second["tools"] and second["tool_choice"] is None
     assert "This task changes the tree itself" in second["messages"][0]["content"]
-    assert ("reply", {"turn": 3, "text": "Deleted `b`."}) in out.events
+    assert ("reply", {"turn": 4, "text": "Deleted `b`."}) in out.events
