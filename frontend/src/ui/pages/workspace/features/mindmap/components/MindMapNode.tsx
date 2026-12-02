@@ -119,7 +119,7 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
     report(null);
     action().catch((err: unknown) => report(apiErrorMessage(err, fallback)));
   };
-  const fork = act(() => forkNode(id), "Could not create a branch.");
+  const fork = act(() => forkNode(id), "Could not create a tangent.");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const remove = act(() => deleteNode(id), "Could not delete the card.");
   // the root can't be deleted; its delete starts the project over (every other card goes, it goes blank)
@@ -220,7 +220,7 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
     isRoot
       ? { icon: "restart_alt", label: "Reset case", disabled: blankRoot, onClick: requestDelete }
       : { icon: "delete", label: "Delete", onClick: requestDelete },
-    { icon: "ios_share", label: "Share branch", disabled: !project, onClick: openShare },
+    { icon: "ios_share", label: "Share tangent", disabled: !project, onClick: openShare },
   ];
 
   return (
@@ -439,12 +439,12 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
       >
         <Button
           size="l"
-          title="New branch"
+          title="New tangent"
           elevation="floating"
           showIcon
           showLabel={false}
           icon="call_split"
-          label="New branch"
+          label="New tangent"
           disabled={busy}
           onClick={fork}
         />
@@ -512,12 +512,12 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
         {/* Mounted only while open, so the form starts fresh each time. */}
         {debating && project && <StartDebate projectId={project.projectId} nodeId={id} onClose={() => setDebating(false)} />}
       </Popup>
-      <Popup open={confirmingDelete} onClose={() => setConfirmingDelete(false)} title={isRoot ? "Reset this case?" : "Delete this branch?"}>
+      <Popup open={confirmingDelete} onClose={() => setConfirmingDelete(false)} title={isRoot ? "Reset this case?" : "Delete this tangent?"}>
         <Text
           content={
             isRoot
               ? `${others ? `All ${others} other card${others === 1 ? "" : "s"} and their chats will be deleted, and this` : "This"} card starts over empty. Sources are kept. This can't be undone.`
-              : `"${data.title}"${data.hasChildren ? " and every branch under it" : ""}${mergeNames ? `, including merged cards ${mergeNames}` : ""} will be deleted. This can't be undone.`
+              : `"${data.title}"${data.hasChildren ? " and every tangent under it" : ""}${mergeNames ? `, including merged cards ${mergeNames}` : ""} will be deleted. This can't be undone.`
           }
         />
         <Frame direction="row" gap="2" justify="end">

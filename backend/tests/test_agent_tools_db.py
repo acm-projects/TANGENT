@@ -50,7 +50,7 @@ def test_gent_tools_end_to_end(monkeypatch):
         assert asked["preview"] == "pong"
         assert [(m["content"], m.get("author")) for m in chats(a["id"])] == [("pingA", "gent"), ("pong", None)]
         run("cd", to="/")
-        assert "has branches" in run("ask", question="hi")["error"]
+        assert "has tangents" in run("ask", question="hi")["error"]
 
         # bulk_ask: one branch per question, all answered and saved
         out = run("bulk_ask", questions=[{"question": "pingB"}, {"question": "pingC", "title": "Gamma"}])

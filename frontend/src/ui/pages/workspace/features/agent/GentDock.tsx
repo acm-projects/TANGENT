@@ -412,7 +412,7 @@ function Conversation({ turns, busy, open }: { turns: GentTurn[]; busy: boolean;
     <ol ref={listRef} className="gent-chat-history chat-history" aria-live="polite" aria-label="Conversation with Gent" onScroll={onScroll}>
       {turns.length === 0 && (
         <li className="gent-hint">
-          <Text size="s" content="Give me a research task. I'll plan, branch, and report back." />
+          <Text size="s" content="Give me a research task. I'll plan, follow tangents, and report back." />
         </li>
       )}
       {turns.map((t, i) =>
@@ -546,8 +546,8 @@ const NUDGE_LABEL: Record<string, string> = {
   still_asking: "Told answers are still coming",
   open_notes: "Told tasks are still open",
   too_long: "Told his reply was too long",
-  same_card: "Reminded that follow-ups belong in branches",
-  crowded: "Told a card has too many branches",
+  same_card: "Reminded that follow-ups belong in tangents",
+  crowded: "Told a card has too many tangents",
   back_up: "Told to dig deeper, not split the question again",
 };
 
@@ -631,7 +631,7 @@ function QuestionRow({ step, asker, branch }: { step: Extract<GentStep, { kind: 
         {asker ? <CardLink address={asker} /> : "A card"} asked: {step.question}
       </p>
       <p className="gent-qa-a">
-        {step.by === "gent" ? "Gent picked" : "You picked"} <span className="gent-qa-pick">{answer}</span> → {branch ? <CardLink address={branch} /> : "a new branch"}
+        {step.by === "gent" ? "Gent picked" : "You picked"} <span className="gent-qa-pick">{answer}</span> → {branch ? <CardLink address={branch} /> : "a new tangent"}
       </p>
     </li>
   );

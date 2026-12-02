@@ -5,7 +5,7 @@ import "./Settings.css";
 
 const GUIDE: { icon: string; text: string }[] = [
   { icon: "touch_app", text: "Click a card to read its notes" },
-  { icon: "south", text: "Drag a card down to branch it" },
+  { icon: "south", text: "Drag a card down to start a tangent" },
   { icon: "north", text: "Drag a card up to delete it" },
   { icon: "conversion_path", text: "Hover a card to trace its thread" },
   { icon: "keyboard", text: "Tab between cards, ↓ for a card's actions and ← → along them, Esc closes a panel" },

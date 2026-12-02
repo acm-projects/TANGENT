@@ -140,7 +140,7 @@ export function MessageField({ blocker, branching = false, models, selectedModel
           {branching ? (
             <Frame direction="row" gap="1" align="center" className="message-field-branching">
               <Icon icon="call_split" size="xs" />
-              <Text as="span" size="xxs" content="Sends on a new branch from this card" />
+              <Text as="span" size="xxs" content="Sends on a new tangent from this card" />
             </Frame>
           ) : (
             <Text as="span" size="xxs" hierarchy="tertiary" className="message-field-hint" content="Enter to send · Shift+Enter for a new line" />

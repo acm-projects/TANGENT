@@ -53,8 +53,8 @@ export function QuestionPrompt({ node }: QuestionPromptProps) {
       <Button
         hierarchy="tertiary"
         size="xs"
-        label={`→ ${exhibits[past.node_id] ?? "its branch"}`}
-        title={past.by === "gent" ? "Answered by Gent: open that branch" : "Answered before: open that branch"}
+        label={`→ ${exhibits[past.node_id] ?? "its tangent"}`}
+        title={past.by === "gent" ? "Answered by Gent: open that tangent" : "Answered before: open that tangent"}
         data-author={past.by === "gent" ? "gent" : undefined}
         onClick={() => useTreeStore.getState().setActive(past.node_id)}
         className="question-branch"

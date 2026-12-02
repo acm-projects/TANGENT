@@ -36,7 +36,7 @@ export function QuestionRecord({ node, next }: { node: NodeMeta; next?: string }
           </li>
         ))}
       </ul>
-      {!taken && <Text size="xs" hierarchy="tertiary" content={q.answers.length ? `Answered ${q.answers.map((a) => `“${said(a.answer)}”`).join(", ")} on other branches.` : "Open the card to answer."} />}
+      {!taken && <Text size="xs" hierarchy="tertiary" content={q.answers.length ? `Answered ${q.answers.map((a) => `“${said(a.answer)}”`).join(", ")} on other tangents.` : "Open the card to answer."} />}
     </>
   );
   // a paper slip if the user answered, Gent's ink if he did

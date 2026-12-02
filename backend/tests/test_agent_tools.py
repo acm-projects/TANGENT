@@ -146,7 +146,7 @@ def test_cat_reads_only_where_gent_is_and_pages(gent, monkeypatch):
 
 
 def test_ask_needs_a_leaf_and_runs_in_the_background(gent):
-    assert "has branches" in gent.call("ask", card=".", question="why?")["error"]
+    assert "has tangents" in gent.call("ask", card=".", question="why?")["error"]
     gent.call("cd", to="1.1")
     out = gent.call("ask", card=".", question="why?")
     assert out["asking"] is True and "update" in out["message"]
@@ -156,7 +156,7 @@ def test_ask_needs_a_leaf_and_runs_in_the_background(gent):
 
 def test_asking_a_card_with_branches_names_them_and_says_where_to_go(gent):
     err = gent.call("ask", card=".", question="why?")["error"]
-    assert "Its branches: 1.1 A; 1.2 B" in err and "Don't repeat them" in err
+    assert "Its tangents: 1.1 A; 1.2 B" in err and "Don't repeat them" in err
 
 
 def test_asking_a_card_that_holds_his_answer_is_refused(gent):
@@ -179,7 +179,7 @@ def test_a_card_with_more_than_four_branches_says_so(gent):
     out = gent.call("bulk_ask", under=".", questions=["q1", "q2"])  # r: a, b + 2 = 4
     assert "nudges" not in out
     out = gent.call("bulk_ask", under=".", questions=["q3", "q4"])  # 6
-    assert [n["name"] for n in out["nudges"]] == ["crowded"] and "now has 6 branches" in out["nudges"][0]["text"]
+    assert [n["name"] for n in out["nudges"]] == ["crowded"] and "now has 6 tangents" in out["nudges"][0]["text"]
 
 
 def test_bulk_ask_is_branch_ask_cd_for_each_question(gent):
@@ -476,7 +476,7 @@ def test_a_merge_is_a_branch_of_every_source_and_dotdot_goes_back_the_way_in(gen
     assert snap.children["c"] == ["m"] and "m" in snap.children["a"]
     listed = gent.call("cd", to="1.2.1") and gent.call("ls")
     assert [(b["address"], b["merged_from"]) for b in listed["branches"]] == [("J1", ["1.1", "1.2.1"])]
-    assert "has branches" in gent.call("ask", card="1.2.1", question="more?")["error"]  # a source isn't a leaf
+    assert "has tangents" in gent.call("ask", card="1.2.1", question="more?")["error"]  # a source isn't a leaf
     gent.call("cd", to="J1")
     assert gent.call("cd", to="..")["cwd"]["address"] == "1.2.1"  # not 1.1, its first source
     assert tools._subtree(snap, "c") == ["c"]  # deleting a second source doesn't take the merge
@@ -528,7 +528,7 @@ def test_source_tools_go_through_the_paper_service(gent, monkeypatch):
 def test_a_card_that_feeds_a_merge_is_never_a_leaf(gent):
     gent.state["snap"] = snap = tree(*BASIC, N("m", "a", 3, merge_source_ids=["a", "c"]))
     out = gent.call("merge", nodes=["1.2.1", "1.1"])
-    assert "Only leaves can be merged" in out["error"] and "1.2.1 has branches (J1)" in out["error"]
+    assert "Only leaves can be merged" in out["error"] and "1.2.1 has tangents (J1)" in out["error"]
 
 
 def test_ask_user_puts_questions_on_the_dock_and_keeps_the_answers():

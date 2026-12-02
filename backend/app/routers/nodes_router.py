@@ -174,7 +174,7 @@ ASK_USER_TOOL = {"type": "function", "function": {
     "name": "ask_user",
     "description": "Ask the user multiple-choice questions when you are unsure what they want (which reading of the "
                    "question, which scope, which option to pursue). Mark the option you'd pick as recommended. "
-                   "Your reply ends after asking; the research continues in the branch their answer opens. Don't "
+                   "Your reply ends after asking; the research continues in the tangent their answer opens. Don't "
                    "ask what you can find out yourself.",
     "parameters": {"type": "object", "properties": {"questions": questions.QUESTIONS_PARAM}, "required": ["questions"]},
 }}
@@ -214,7 +214,7 @@ async def _ask_user(user_id: UUID, node_id: UUID, call: dict, model: str) -> dic
         card = await questions.ask(db, parent, user_id, asked, {"by": "node", "model": model, "origin": str(node_id)})
         await db.commit()
         return {"ok": "Asked. The user answers on the question card under this one, and the research continues in "
-                      "the branch their answer opens. Now end your reply in one short sentence saying what you asked "
+                      "the tangent their answer opens. Now end your reply in one short sentence saying what you asked "
                       "and why.", "card": str(card.id)}
 
 
@@ -494,7 +494,7 @@ async def _create_child(
         except IntegrityError:
             continue
         return child
-    raise HTTPException(409, "Could not allocate a branch slot; try again")
+    raise HTTPException(409, "Could not allocate a tangent slot; try again")
 
 
 class LiveOut(BaseModel):
@@ -812,7 +812,7 @@ async def join_child(
     node = (await db.execute(select(Node).where(Node.id == target_id).with_for_update())).scalar_one()
     children = (await db.execute(select(Node).where(Node.parent_id == node.id).with_for_update())).scalars().all()
     if len(children) != 1:
-        raise HTTPException(409, "Only a node with exactly one branch can take it back in")
+        raise HTTPException(409, "Only a node with exactly one tangent can take it back in")
     child = children[0]
     child_is_merge = (
         await db.execute(select(NodeMergeSource.node_id).where(NodeMergeSource.node_id == child.id).limit(1))
@@ -891,7 +891,7 @@ async def merge_nodes(
         )
     ).scalar_one_or_none()
     if linked_sources is not None:
-        raise HTTPException(409, "Only cards at the ends of their branches can be merged")
+        raise HTTPException(409, "Only cards at the ends of their tangents can be merged")
     if any(
         (user.id, source_id) in _stops
         for source_id in [*source_ids, *(n.id for n in locked_nodes)]

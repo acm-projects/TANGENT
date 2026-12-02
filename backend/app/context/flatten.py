@@ -23,7 +23,7 @@ class Segment:
 
 def _branch_title(node_id: str, nodes: Mapping[str, PathNode]) -> str:
     title = nodes[node_id].title if node_id in nodes else None
-    return (title or "").replace('"', "") or "Untitled branch"
+    return (title or "").replace('"', "") or "Untitled tangent"
 
 
 def _branch_markup(source: str, plan: Sequence[PlanItem], nodes: Mapping[str, PathNode]) -> str:
@@ -69,8 +69,8 @@ def flatten(plan: Sequence[PlanItem], nodes: Mapping[str, PathNode]) -> list[Seg
 
         branches = item["merge"]
         content = (
-            "The user merged these branches of the conversation into this one. "
-            "Each branch continues from the conversation above.\n\n"
+            "The user merged these tangents of the conversation into this one. "
+            "Each tangent continues from the conversation above.\n\n"
             + "\n".join(_branch_markup(branch["from"], branch["plan"], nodes) for branch in branches)
         )
         segments.append(Segment(None, (LLMMessage("user", content),)))

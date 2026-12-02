@@ -12,15 +12,15 @@ const DOING: Record<string, (args: Record<string, unknown>, here: string) => str
   // a tool's arguments can be missing (a malformed call): the line still reads, without empty quotes or "……"
   cd: (a) => (a.to ? `Moving to ${String(a.to)}` : "Moving"),
   ls: (_, here) => `Looking around ${here}`,
-  tree: (a) => (a.under && a.under !== "/" ? `Looking over the branch at ${String(a.under)}` : "Looking over the whole case"),
+  tree: (a) => (a.under && a.under !== "/" ? `Looking over the tangent at ${String(a.under)}` : "Looking over the whole case"),
   cat: (_, here) => `Reading ${here}`,
   search: (a) => (a.query ? `Searching for “${String(a.query)}”` : "Searching the case"),
   ask: (a, here) => `Asking ${String(a.card && a.card !== "." ? a.card : here)}`,
   bulk_ask: (a) =>
-    `Asking ${Array.isArray(a.questions) ? a.questions.length : "several"} new branches${a.under && a.under !== "." ? ` under ${String(a.under)}` : ""}`,
+    `Asking ${Array.isArray(a.questions) ? a.questions.length : "several"} new tangents${a.under && a.under !== "." ? ` under ${String(a.under)}` : ""}`,
   wait: () => "Waiting for answers",
-  branch: (_, here) => `Opening a branch under ${here}`,
-  merge: () => "Merging branches",
+  branch: (_, here) => `Opening a tangent under ${here}`,
+  merge: () => "Merging tangents",
   rm: (a) => (a.target ? `Deleting ${String(a.target)}` : "Deleting a card"),
   compact: (a, here) => `Compacting ${String(a.card ?? here)}`,
   resolve: (a, here) =>

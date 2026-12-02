@@ -50,9 +50,9 @@ export type MindMapFlowNode = FlowNode<MindMapNodeData, "tangent">;
 export type StructureSlice = Pick<TreeState, "rootId" | "nodesById" | "childrenByParent" | "activeNodeId">;
 
 /** Shown for a node the summarizer hasn't titled yet (a fresh fork). */
-export const UNTITLED = "New branch";
+export const UNTITLED = "New tangent";
 /** ...and for a merged node, until the same happens. */
-export const UNTITLED_MERGE = "Merged branches";
+export const UNTITLED_MERGE = "Merged tangents";
 
 export function toFlow(s: StructureSlice): { nodes: MindMapFlowNode[]; edges: Edge[] } {
   const { positions, merges } = caseLayout(s);

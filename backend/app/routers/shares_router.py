@@ -110,7 +110,7 @@ async def create_share_invitation(
             select(Node.id).where(Node.id == branch_node_id, Node.project_id == project.id)
         )
         if in_project.scalar_one_or_none() is None:
-            raise HTTPException(status_code=404, detail="Branch not found.")
+            raise HTTPException(status_code=404, detail="Tangent not found.")
 
     existing_share = await db.execute(
         select(Share)
