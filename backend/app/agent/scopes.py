@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 ORDER = ("find", "edit", "expand", "research")  # he may widen the scope mid-task (set_scope again), never narrow it
 
-LOOK = {"cd", "ls", "cat", "tree", "search", "selected"}
+LOOK = {"cd", "ls", "cat", "tree", "search", "lookup", "selected"}
 FIND_TOOLS = LOOK | {"set_scope"}
 NOTES = {"todo_add", "jot", "todo_tick", "todo_edit", "todo_delete", "get_todo"}
 EDIT_TOOLS = LOOK | NOTES | {"rm", "merge", "branch", "tag", "set_scope"}

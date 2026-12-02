@@ -30,6 +30,8 @@ const DOING: Record<string, (args: Record<string, unknown>, here: string) => str
   tag: (a, here) =>
     a.color === "none" ? `Taking the tag off ${String(a.card ?? here)}` : `Tagging ${String(a.card ?? here)} ${String(a.color ?? "")}`.trim(),
   reopen: (a, here) => `Reopening ${String(a.card ?? here)}`,
+  lookup: (a) =>
+    Array.isArray(a.numbers) && a.numbers.length ? `Looking up ${a.numbers.map(String).join(", ")}` : "Looking up a card",
   selected: () => "Checking which card you picked",
   sources: () => "Looking through the sources",
   search_sources: (a) => (a.query ? `Searching the sources for “${String(a.query)}”` : "Searching the sources"),
