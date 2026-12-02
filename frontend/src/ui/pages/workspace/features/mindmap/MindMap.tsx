@@ -1,9 +1,9 @@
 "use client";
 
-import { ReactFlow, useReactFlow, type Edge, type Viewport } from "@xyflow/react";
+import { ReactFlow, useReactFlow, type Edge } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { apiErrorMessage, OFFLINE } from "@/api";
 import { useShallow } from "zustand/react/shallow";
 import { useGentStore } from "@/store/gentStore";
@@ -32,16 +32,10 @@ const OPEN_PADDING = { top: "14%", bottom: "18%", left: "10%", right: "6%" } as 
 /** The gap the camera keeps between a card and anything covering the board, and the room kept under it for Gent's dock. */
 const MARGIN = 48;
 const DOCK_ROOM = 96;
-/** A card's least size on the board, for one not measured yet, and the room its action tray takes under it. */
+/** A card's least size on the board, for one not measured yet. */
 const CARD_MIN = { width: 200, height: 72 };
-const TRAY_ROOM = 44;
 /** The camera zooms out to bring search hits into the clear, but never past this: below it a card can't be read. */
 const MIN_READABLE = 0.5;
-/** Where a picked card's centre sits in the clear part, top to bottom: the middle of its bottom third, so the tree
- * above it shows. */
-const FOCUS_Y = 5 / 6;
-/** How far the camera zooms for a picked card: never below a readable size, never so close the tree around it goes. */
-const FOCUS_ZOOM = { min: 0.7, max: 1.15 };
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -56,28 +50,15 @@ function clearArea(): Box | null {
   return { x: left, y: MARGIN, width: Math.max(0, right - left), height: Math.max(0, room.bottom - pane.top - MARGIN - DOCK_ROOM) };
 }
 
-/** Keeps what the user is looking for in the clear part of the board, gliding the camera only when it has to:
- *  - a picked card is placed in the clear part (centred across, below the middle), at the same zoom;
+/** Brings what the user searched for into view, gliding the camera only when it has to. Picking a card never moves it:
  *  - search hits hidden under the search panel are brought out (zooming out a little if they don't fit);
  *  - a search result clicked (flyTo) is centred in the clear part, at a readable zoom. */
 function Camera() {
-  const active = useTreeStore((s) => s.activeNodeId);
   const hits = useTreeStore((s) => s.search?.ids);
   const flyTo = useTreeStore((s) => s.flyTo);
   const { getInternalNode, getViewport, setViewport } = useReactFlow();
-  // The cards' box on the board. A card's position is its top centre (nodeOrigin [0.5, 0]); one not measured yet
-  // (a merge, a branch made a moment ago) counts as a card's least size.
-  /** The zoom for a picked card: its neighbourhood fits the clear part (the room above it, as it sits low), clamped to
-   * FOCUS_ZOOM so the card always reads and never fills the board. */
-  const focusZoom = (id: string, clear: Box) => {
-    const t = useTreeStore.getState();
-    const parent = t.nodesById[id]?.parent_id ?? null;
-    const near = [id, ...(parent ? [parent, ...(t.childrenByParent[parent] ?? [])] : []), t.nodesById[parent ?? ""]?.parent_id ?? null]
-      .filter((n): n is string => Boolean(n && t.nodesById[n]));
-    const nb = boundsOf(near);
-    const fit = Math.min(clear.width / (nb.width + 2 * MARGIN), (clear.height * FOCUS_Y) / (nb.height + TRAY_ROOM));
-    return Math.min(FOCUS_ZOOM.max, Math.max(FOCUS_ZOOM.min, fit));
-  };
+  // The hits' box on the board. A card's position is its top centre (nodeOrigin [0.5, 0]); one not measured yet
+  // counts as a card's least size.
   const boundsOf = (ids: string[]): Box => {
     const boxes = ids.flatMap((id) => {
       const n = getInternalNode(id);
@@ -89,45 +70,19 @@ function Camera() {
     const left = Math.min(...boxes.map((b) => b.left)), top = Math.min(...boxes.map((b) => b.top));
     return { x: left, y: top, width: Math.max(...boxes.map((b) => b.right)) - left, height: Math.max(...boxes.map((b) => b.bottom)) - top };
   };
-  // Where the board was before the sheet pushed it aside, and where the camera put it: when the sheet leaves,
-  // the board glides back the way it came, unless the user has moved it since (then it stays where they put it).
-  const pushed = useRef<{ from: Viewport; to: Viewport } | null>(null);
-  const same = (a: Viewport, b: Viewport) => Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2 && Math.abs(a.zoom - b.zoom) < 0.01;
 
+  // the search's hits: moved into the clear only if they're out of it
   useEffect(() => {
-    if (active || !pushed.current) return;
-    const { from, to } = pushed.current;
-    pushed.current = null;
-    if (same(getViewport(), to)) void setViewport(from, { duration: glideMs(), ease: glideEase });
-  }, [active, getViewport, setViewport]);
-
-  // a picked card, or the search's hits: moved into the clear only if they're out of it
-  useEffect(() => {
-    if (!active && !hits?.length) return;
-    // a frame later: the sheet and panels have their final widths (they're only sliding)
+    if (!hits?.length) return;
+    // a frame later: the panels have their final widths (they're only sliding)
     const raf = requestAnimationFrame(() => {
       const clear = clearArea();
       if (!clear) return;
       const { x, y, zoom } = getViewport();
-      // An open card and the search's hits: all of them in the clear if they fit at a readable zoom (the board
-      // zooms out for them, as for hits alone), else the card alone at this zoom
-      let ids = active ? [active] : (hits ?? []);
-      let fitAll = !active;
-      if (active && hits?.length) {
-        const both = boundsOf([active, ...hits]);
-        if (Math.min(clear.width / both.width, (clear.height - TRAY_ROOM) / both.height) >= MIN_READABLE) {
-          ids = [active, ...hits];
-          fitAll = true;
-        }
-      }
-      const measured = boundsOf(ids);
-      if (!Number.isFinite(measured.x)) return;
-      // a picked card keeps the room its tray takes below it
-      const b = { ...measured, height: measured.height + (active ? TRAY_ROOM : 0) };
-      // zoom out only for a set of hits that can't fit at this zoom, never past readable
-      // a picked card: zoomed so it reads and the cards around it show (its parent and grandparent above, its
-      // siblings beside), within a readable range; search hits only zoom out as far as they need
-      const z = fitAll ? Math.max(MIN_READABLE, Math.min(zoom, clear.width / b.width, clear.height / b.height)) : focusZoom(active!, clear);
+      const b = boundsOf(hits);
+      if (!Number.isFinite(b.x)) return;
+      // zoom out only for hits that can't fit at this zoom, never past readable
+      const z = Math.max(MIN_READABLE, Math.min(zoom, clear.width / b.width, clear.height / b.height));
       // a zoom change scales the board about the pane's corner; then it pans
       const ox = x * (z / zoom);
       const oy = y * (z / zoom);
@@ -135,23 +90,14 @@ function Camera() {
       // how far to move a span so it lies in the room (centred if it's too big for it)
       const nudge = (start: number, size: number, from: number, room: number) =>
         size > room ? from + (room - size) / 2 - start : start < from ? from - start : start + size > from + room ? from + room - (start + size) : 0;
-      // a picked card alone is placed in the clear part (centred across, low down); hits are only nudged into it
-      const place = (at: number) => (start: number, size: number, from: number, room: number) => from + room * at - size / 2 - start;
-      const focus = active && !fitAll;
-      const dx = (focus ? place(0.5) : nudge)(box.x, box.width, clear.x, clear.width);
-      const dy = (focus ? place(FOCUS_Y) : nudge)(box.y, box.height, clear.y, clear.height);
+      const dx = nudge(box.x, box.width, clear.x, clear.width);
+      const dy = nudge(box.y, box.height, clear.y, clear.height);
       if (Math.abs(dx) < 2 && Math.abs(dy) < 2 && z === zoom) return;
-      const to = { x: ox + dx, y: oy + dy, zoom: z };
-      if (active) {
-        // keep the first "from" across a run of picks; a pan the user made in between starts a new run
-        const run = pushed.current && same({ x, y, zoom }, pushed.current.to) ? pushed.current.from : { x, y, zoom };
-        pushed.current = { from: run, to };
-      }
-      void setViewport(to, { duration: glideMs(), ease: glideEase });
+      void setViewport({ x: ox + dx, y: oy + dy, zoom: z }, { duration: glideMs(), ease: glideEase });
     });
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- boundsOf reads React Flow's lookup, which is stable
-  }, [active, hits, getInternalNode, getViewport, setViewport]);
+  }, [hits, getInternalNode, getViewport, setViewport]);
 
   // a search result clicked: centred in the clear part at a readable zoom. After the effect above, so it wins
   // when the click also picks the card; flyTo carries a stamp, so the same card asked for twice glides again.
