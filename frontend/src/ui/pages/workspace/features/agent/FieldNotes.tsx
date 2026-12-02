@@ -137,26 +137,29 @@ export function FieldNotes({ className }: { className?: string }) {
               </div>
               {/* the leaf's other side, seen as it goes over the top */}
               {leaf === "todo" && <div className="field-notes-back" />}
-              {/* its bookmark: a sticky note stuck to the leaf's edge, sticking out at the side; it turns with the
-                  leaf, so a turned leaf's tab sticks out from behind the pad, still there to turn it back */}
-              <button
-                type="button"
-                className="field-notes-tab"
-                data-tab={leaf}
-                aria-pressed={page === leaf}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!open) toggle(true);
-                  turn(leaf);
-                }}
-              >
-                {leaf === "todo" ? "To do" : "Notes"}
-                {/* to do: how many are open; notes: how many there are */}
-                <span className="field-notes-count" aria-label={leaf === "todo" ? `${left} open` : `${jots.length} notes`}>
-                  {(leaf === "todo" ? left : jots.length) || ""}
-                </span>
-              </button>
             </div>
+          ))}
+          {/* the bookmarks: a sticky note per page, stuck to the pad's left edge under the page and not turning with the
+              leaves (a leaf that is over hangs behind the pad, and would have dragged its note out over the page) */}
+          {(["todo", "note"] as const).map((leaf) => (
+            <button
+              key={leaf}
+              type="button"
+              className="field-notes-tab"
+              data-tab={leaf}
+              aria-pressed={page === leaf}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!open) toggle(true);
+                turn(leaf);
+              }}
+            >
+              {leaf === "todo" ? "To do" : "Notes"}
+              {/* to do: how many are open; notes: how many there are */}
+              <span className="field-notes-count" aria-label={leaf === "todo" ? `${left} open` : `${jots.length} notes`}>
+                {(leaf === "todo" ? left : jots.length) || ""}
+              </span>
+            </button>
           ))}
         </div>
       </Panel>
