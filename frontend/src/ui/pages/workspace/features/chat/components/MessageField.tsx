@@ -136,15 +136,7 @@ export function MessageField({ blocker, branching = false, models, selectedModel
               onClick={() => fileInput.current?.click()}
             />
           </Frame>
-          {/* said up front, not after: this card already has branches, so the message starts another */}
-          {branching ? (
-            <Frame direction="row" gap="1" align="center" className="message-field-branching">
-              <Icon icon="call_split" size="xs" />
-              <Text as="span" size="xxs" content="Sends on a new tangent from this card" />
-            </Frame>
-          ) : (
-            <Text as="span" size="xxs" hierarchy="tertiary" className="message-field-hint" content="Enter to send · Shift+Enter for a new line" />
-          )}
+          <Text as="span" size="xxs" hierarchy="tertiary" className="message-field-hint" content="Enter to send · Shift+Enter for a new line" />
         </Frame>
 
         <Frame direction="row" gap="3" align="end" className="message-field-body">
@@ -182,8 +174,9 @@ export function MessageField({ blocker, branching = false, models, selectedModel
             <Button
               key="send"
               hierarchy="primary"
-              label="Send"
-              icon="arrow_upward"
+              // this card already has tangents, so the message starts another: the button says so with the branch
+              label={branching ? "Send on a new tangent" : "Send"}
+              icon={branching ? "call_split" : "arrow_upward"}
               showIcon
               showLabel={false}
               disabled={!canSend}
