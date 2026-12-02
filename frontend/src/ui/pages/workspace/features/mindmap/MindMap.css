@@ -412,9 +412,17 @@
   z-index: 1;
   padding: 0.15em 0.55em;
   border-radius: var(--radius-sm);
-  background: var(--texture-grain), var(--color-slip);
+  /* red, the colour of what's waiting on the user; its writing is set here, whole, so Gent's ink spilling over the
+   * card (travel.css [data-gent-ink], which turns the card's writing pale) never reaches it */
+  --slip-ink: #fbf6ee;
+  --color-text: var(--slip-ink);
+  --color-text-secondary: var(--slip-ink);
+  --color-text-muted: var(--slip-ink);
+  --color-text-on-paper: var(--slip-ink);
+  --color-text-on-paper-muted: var(--slip-ink);
+  background: var(--texture-grain), var(--color-string);
   box-shadow: 1px 2px 2px var(--color-string-shadow);
-  color: var(--color-text-on-paper);
+  color: var(--slip-ink);
   pointer-events: none;
 }
 
