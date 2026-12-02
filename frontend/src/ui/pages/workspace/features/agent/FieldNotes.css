@@ -319,14 +319,15 @@
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
 }
 
-/* and the shade it casts on the page beneath, darkest at the hinge: there as it's picked up, gone once it's over;
- * coming back, it gathers as the leaf comes down and lifts as it lands */
+/* and the shade it casts on the page beneath, falling from its free edge (at the hinge the leaf is still on the
+ * page, so no shade there): there as it's picked up, gone once it's over; coming back, it gathers as the leaf
+ * comes down and lifts as it lands */
 .field-notes-leaf[data-leaf="note"] .field-notes-face::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.07) 55%, rgb(0 0 0 / 0.02));
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.06) 45%, rgb(0 0 0 / 0.18));
   opacity: 0;
   pointer-events: none;
 }
@@ -337,6 +338,27 @@
 
 .field-notes-book[data-turning][data-page="todo"] .field-notes-leaf[data-leaf="note"] .field-notes-face::before {
   animation: field-notes-land var(--motion-turn) linear;
+}
+
+/* What's written on the leaf fades as it nears edge-on, so its words never streak across the rings at a grazing angle
+ * or land on the page beneath; past edge-on the face is hidden anyway. Over: gone by edge-on (~29% of the turn on
+ * its curve); back: written again only once it has come past edge-on (~56%) and opens toward you. */
+.field-notes-book[data-turning][data-page="note"] .field-notes-leaf[data-leaf="todo"] .field-notes-face > * {
+  animation: field-notes-ink-off var(--motion-turn) linear both;
+}
+
+.field-notes-book[data-turning][data-page="todo"] .field-notes-leaf[data-leaf="todo"] .field-notes-face > * {
+  animation: field-notes-ink-on var(--motion-turn) linear both;
+}
+
+@keyframes field-notes-ink-off {
+  0%, 12% { opacity: 1; }
+  27%, 100% { opacity: 0; }
+}
+
+@keyframes field-notes-ink-on {
+  0%, 57% { opacity: 0; }
+  74%, 100% { opacity: 1; }
 }
 
 @keyframes field-notes-lift {
