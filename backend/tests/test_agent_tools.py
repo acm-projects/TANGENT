@@ -657,3 +657,12 @@ def test_an_expand_moves_to_its_card_and_starts_there(gent):
     assert out["scope"] == "expand" and gent.run.cwd == "b" and gent.run.home == "b"
     out = gent.call("set_scope", kind="expand", goal="again", target="nowhere")
     assert "cd to the card you expand" in out["error"] and gent.run.scope == "expand"
+
+
+def test_same_question_catches_a_reworded_repeat_but_not_a_new_angle():
+    from app.agent.tools import same_question
+    assert same_question("Which kingdoms did Genghis Khan conquer?", "What kingdoms were conquered by Genghis Khan?")
+    assert same_question("What economic strengths did the Khwarezmian Empire have?",
+                         "What were the economic strengths of the Khwarezmian Empire?")
+    assert not same_question("What caused the Hittite collapse?", "What caused the Mycenaean collapse?")
+    assert not same_question("Which kingdoms did Genghis Khan conquer?", "Which kingdom did Genghis Khan conquer first?")
