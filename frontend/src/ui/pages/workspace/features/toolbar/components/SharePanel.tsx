@@ -33,7 +33,7 @@ export function SharePanel({ slug, projectId, branchNodeId, onClose }: SharePane
         <Frame as="header" direction="row" justify="between" align="center" className="toolbar-panel-head">
           <Frame gap="0">
             <Text as="span" size="xxs" face="stamp" className="toolbar-panel-kicker" content="On the case" />
-            <Text as="h2" id="share-heading" size="xl" face="heading" hierarchy="primary" className="toolbar-panel-title" content={branchNodeId ? "Share branch" : "Share"} />
+            <Text as="h2" id="share-heading" size="xl" face="heading" hierarchy="primary" className="toolbar-panel-title" content={branchNodeId ? "Share tangent" : "Share"} />
           </Frame>
           <Button label="Close share" icon="chevron_left" hierarchy="tertiary" showIcon showLabel={false} size="m" onClick={onClose} />
         </Frame>

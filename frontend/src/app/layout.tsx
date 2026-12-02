@@ -20,7 +20,7 @@ const materialSymbols = localFont({
 
 export const metadata: Metadata = {
   title: "Tangent",
-  description: "A research board where every conversation can branch.",
+  description: "A research board where every conversation can have tangents.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

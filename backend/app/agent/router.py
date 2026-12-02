@@ -288,7 +288,7 @@ def brief(name: str, args: dict, result: dict) -> str:
         case "cd":
             return f"moved to {at} {cwd.get('title', '')}".strip()
         case "ls":
-            return f"listed {len(result.get('branches', []))} branches at {at}"
+            return f"listed {len(result.get('branches', []))} tangents at {at}"
         case "cat":
             return f"read {at}, page {result.get('page')} of {result.get('pages')}"
         case "tree":
@@ -307,7 +307,7 @@ def brief(name: str, args: dict, result: dict) -> str:
                 else f"your answer to {u.get('id_address') or 'a question'}" if u["kind"] == "question" else "the user"
                 for u in got)
         case "branch":
-            return f"opened branch {at}"
+            return f"opened tangent {at}"
         case "bulk_ask":
             return "asked " + (", ".join(a for a in result.get("asking", []) if a) or "nothing")
         case "merge":
@@ -348,7 +348,7 @@ def system_prompt(run: tools.Run, snap: tools.Snapshot, picking: bool = False) -
     """His prompt for the next turn: the scope's (or, on the move that picks it, the short one) and the shared tail."""
     here = run.cwd
     kids = [tools._ref(snap, c) for c in snap.children.get(here, [])]
-    listing = ", ".join(f"{k['address']} ({k['title']})" for k in kids) or "no branches (a leaf)"
+    listing = ", ".join(f"{k['address']} ({k['title']})" for k in kids) or "no tangents (a leaf)"
     depth = max((nudges.layers(a) for a in snap.exhibit.values()), default=0)
     ref = tools._ref(snap, here) if here in snap.rows else {"address": "?", "title": ""}
     scope = scopes.SCOPES[run.scope]

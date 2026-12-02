@@ -202,7 +202,7 @@ export function useChat() {
       try {
         await forkNode(nodeId);
       } catch (e: unknown) {
-        setError(apiErrorMessage(e, "Could not start a new branch; nothing was sent."));
+        setError(apiErrorMessage(e, "Could not start a new tangent; nothing was sent."));
         return;
       }
       // the new branch is picked once the server has made it (still a placeholder: it moved to a copy, or failed)
@@ -360,7 +360,7 @@ export function useChat() {
       if (at < 0 || at === chats.length - 1) await forkNode(nodeId);
       else await splitNode(nodeId, at);
     } catch (e: unknown) {
-      setError(apiErrorMessage(e, "Could not create a branch."));
+      setError(apiErrorMessage(e, "Could not create a tangent."));
     }
   }
 
@@ -384,7 +384,7 @@ export function useChat() {
         await forkNode(parent);
       }
     } catch (e: unknown) {
-      setError(apiErrorMessage(e, "Could not make the new branch."));
+      setError(apiErrorMessage(e, "Could not make the new tangent."));
       return false;
     }
     // the new branch is selected once the server has made it (a placeholder id means it hasn't, or it moved to a copy)

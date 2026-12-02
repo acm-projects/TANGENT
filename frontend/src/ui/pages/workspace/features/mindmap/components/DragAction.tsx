@@ -42,7 +42,7 @@ function outlineBox(card: HTMLElement, zoom: number): DOMRect {
 export type DragAction = "branch" | "delete" | "merge" | "compact" | null;
 
 const TIP = {
-  branch: { icon: "call_split", label: "New branch" },
+  branch: { icon: "call_split", label: "New tangent" },
   delete: { icon: "delete", label: "Delete" },
   merge: { icon: "merge", label: "Merge" },
   compact: { icon: "compress", label: "Compact" },

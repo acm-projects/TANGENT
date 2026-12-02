@@ -281,7 +281,7 @@ function Branches({ nodeId, initial, inCourt }: { nodeId: string; initial: Debat
       setBranches(next);
       toBoard();
     } catch (e) {
-      setError(apiErrorMessage(e, "Could not create the branches."));
+      setError(apiErrorMessage(e, "Could not create the tangents."));
     } finally {
       setBusy(false);
     }

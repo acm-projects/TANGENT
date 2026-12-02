@@ -33,7 +33,7 @@ export function MergeStack({ merge, render }: { merge: MergeItem; render(items: 
       <Frame as="li" gap="0" className="merge-stack" style={{ "--pages": lanes } as CSSProperties}>
         {/* the tabs over the top edge: the front page's tab joins its page, the others sit behind */}
         {/* reading order only: every page is in the merged card's context, whichever is in front */}
-        <Frame as="ol" direction="row" gap="1" className="merge-stack-tabs" aria-label="Joined branches: pick one to read (all are in the card's context)">
+        <Frame as="ol" direction="row" gap="1" className="merge-stack-tabs" aria-label="Joined tangents: pick one to read (all are in the card's context)">
           {merge.branches.map((b, lane) => (
             <Frame as="li" gap="0" key={b.from} className="merge-stack-tab-slot">
               <Panel
@@ -43,10 +43,10 @@ export function MergeStack({ merge, render }: { merge: MergeItem; render(items: 
                 className="merge-stack-tab"
                 aria-pressed={lane === at}
                 onClick={() => choose(key, lane)}
-                title={`${b.title ?? "Untitled branch"}: bring to the front to read`}
+                title={`${b.title ?? "Untitled tangent"}: bring to the front to read`}
               >
                 <Text as="span" size="xs" className="merge-stack-exhibit" content={b.exhibit} />
-                <Text as="span" size="xs" className="merge-stack-tab-title" content={b.title ?? "Untitled branch"} />
+                <Text as="span" size="xs" className="merge-stack-tab-title" content={b.title ?? "Untitled tangent"} />
               </Panel>
             </Frame>
           ))}
@@ -69,7 +69,7 @@ export function MergeStack({ merge, render }: { merge: MergeItem; render(items: 
             >
               <Frame direction="row" gap="2" align="center" className="merge-stack-head">
                 <Icon icon="merge" size="s" />
-                <Text as="span" face="stamp" size="xxs" content={`Branch ${page.exhibit} · page ${at + 1} of ${lanes}`} />
+                <Text as="span" face="stamp" size="xxs" content={`Tangent ${page.exhibit} · page ${at + 1} of ${lanes}`} />
               </Frame>
               <Frame as="ol" gap="2" className="chat-history merge-stack-history">
                 {render(page.items)}
@@ -79,7 +79,7 @@ export function MergeStack({ merge, render }: { merge: MergeItem; render(items: 
         </Frame>
         <Frame direction="row" gap="2" align="center" className="merge-stack-foot">
           <Icon icon="south" size="s" />
-          <Text as="span" size="xs" hierarchy="tertiary" content={`${lanes === 2 ? "Both" : `All ${lanes}`} branches are in this card's context · flip the pages to read each`} />
+          <Text as="span" size="xs" hierarchy="tertiary" content={`${lanes === 2 ? "Both" : `All ${lanes}`} tangents are in this card's context · flip the pages to read each`} />
         </Frame>
       </Frame>
     </MotionConfig>

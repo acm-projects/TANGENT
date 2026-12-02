@@ -13,7 +13,7 @@ export function BranchDivider({
   icon?: "call_split" | "merge";
 }) {
   return (
-    <Frame direction="row" gap="3" align="center" className="branch-divider" role="separator" aria-label={title ? `Branch ${exhibit}: ${title}` : `Branch ${exhibit}`}>
+    <Frame direction="row" gap="3" align="center" className="branch-divider" role="separator" aria-label={title ? `Tangent ${exhibit}: ${title}` : `Tangent ${exhibit}`}>
       <Divider />
       <Icon icon={icon} size="s" className="branch-divider-icon" />
       <Divider />

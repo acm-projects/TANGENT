@@ -240,7 +240,7 @@ export async function mergeNodes(a: string, b: string) {
     throw new Error("A card that feeds a merge can't take its child back in.");
   }
   if ((store.childrenByParent[parent.id] ?? []).length > 1) {
-    throw new Error("Other branches grow from that card, so it can't take this one back in.");
+    throw new Error("Other tangents grow from that card, so it can't take this one back in.");
   }
   if (isPending(a) || isPending(b)) throw new Error("That card is still being made. Try again in a moment.");
   if (parent.id in store.streaming || child.id in store.streaming) throw new Error("Wait for the reply to finish first.");
@@ -279,7 +279,7 @@ export async function mergeNodes(a: string, b: string) {
 async function mergeBranches(a: string, b: string) {
   const store = useTreeStore.getState();
   if (!selectIsLeaf(store, a) || !selectIsLeaf(store, b)) {
-    throw new Error("Only cards at the ends of their branches can be merged.");
+    throw new Error("Only cards at the ends of their tangents can be merged.");
   }
   if (a === b) throw new Error("Pick two different cards to merge.");
   if (isPending(a) || isPending(b)) throw new Error("That card is still being made. Try again in a moment.");
@@ -415,7 +415,7 @@ export async function deleteNode(nodeId: string) {
         const parents = [...(node.parent_id ? [node.parent_id] : []), ...(node.merge_source_ids ?? [])];
         return parents.every((parent) => !remaining.has(parent));
       });
-      if (!ready.length) throw new Error("Could not restore the deleted branch because its parent graph is cyclic.");
+      if (!ready.length) throw new Error("Could not restore the deleted tangent because its parent graph is cyclic.");
       for (const n of ready) {
         if (n.parent_id && now().nodesById[n.parent_id] && !now().nodesById[n.id]) now().addNode(n);
         remaining.delete(n.id);

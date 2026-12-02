@@ -271,7 +271,7 @@ export async function mock(request: Request, path: string[]): Promise<Response> 
     const up = (n: MockNode | undefined): string[] => (n ? [n.id, ...up(n.parent_id ? nodes.get(n.parent_id) : undefined)] : []);
     const ys = new Set(up(y));
     const lca = up(x).find((id) => ys.has(id))!;
-    const m = node(newId("n"), x!.project_id, lca, nextFork(lca), "Merged branches");
+    const m = node(newId("n"), x!.project_id, lca, nextFork(lca), "Merged tangents");
     m.merge_source_ids = [x!.id, y!.id];
     return json({ ...meta(m), fork: null });
   }

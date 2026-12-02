@@ -151,7 +151,7 @@ function EditSlip({ draft, saving, onChange, onCancel, onSave }: { draft: string
         <span />
         <Frame direction="row" gap="1">
           <Button hierarchy="tertiary" size="s" label="Cancel" onClick={onCancel} />
-          <Button hierarchy="primary" size="s" icon="call_split" showIcon label={saving ? "Branching…" : "Branch"} onClick={onSave} disabled={saving || !draft.trim()} />
+          <Button hierarchy="primary" size="s" icon="call_split" showIcon label={saving ? "Starting tangent…" : "Tangent"} onClick={onSave} disabled={saving || !draft.trim()} />
         </Frame>
       </Frame>
     </Panel>
@@ -342,7 +342,7 @@ function AssistantMessage({ message, nodeId, onBranch, onRetry, streaming, markd
             <Button
               hierarchy="tertiary"
               size="s"
-              label="Branch from here"
+              label="Tangent from here"
               icon="call_split"
               showIcon
               // the core action of the app, so it is spelled out, not a bare icon

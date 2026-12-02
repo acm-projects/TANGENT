@@ -120,7 +120,7 @@ def test_plans_works_and_reports(gent):
     notes = [d for e, d in out.events if e == "notes"][-1]["notes"]
     assert [(n["id"], n["done"]) for n in notes] == [("n1", True), ("n2", True)]
     results = [d for e, d in out.events if e == "result"]
-    assert results[0]["brief"] == "updated the Field Notes" and results[1]["brief"] == "listed 0 branches at 1"
+    assert results[0]["brief"] == "updated the Field Notes" and results[1]["brief"] == "listed 0 tangents at 1"
     notes_text = "".join(d["text"] for e, d in out.events if e == "note")
     assert notes_text == "Plan first.Look around.Answers are in 1.3 and 1.4."  # the last turn's is the reply
     system = gent.requests[1]["messages"][0]["content"]
