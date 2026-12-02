@@ -28,13 +28,13 @@ CHECK_IN = ("Field Notes check: you are on {id} \"{text}\". If it is done, todo_
 DEPTH = ("Depth check: this research is now {layers} layers below where you started ({start}). Make sure each layer "
          "still serves the question; go wide or synthesise rather than ever deeper.")
 DEPTH_STOP = ("You are {layers} layers below where you started ({start}). You should get to a stopping point now: "
-              "finish the tangent you are in, then merge what you have and synthesise.")
+              "finish the branch you are in, then merge what you have and synthesise.")
 OPEN_NOTES = ("You haven't finished: these tasks are still open: {open}. Work on them now, or todo_tick() off the ones that "
               "are done and todo_delete() the ones you've dropped. Only finish when nothing is open.")
 OPEN_NOTES_LAST = ("Still open: {open}. This is the last reminder. Finish each of them, or delete it and "
                    "say why in your reply.")
-UNEXPLORED = ("These survey tangents were never followed up: {cards}. Each mapped part of the question; ask what it "
-              "raised in tangents under it, or leave out the ones that don't matter for the answer.")
+UNEXPLORED = ("These survey branches were never followed up: {cards}. Each mapped part of the question; ask what it "
+              "raised in branches under it, or leave out the ones that don't matter for the answer.")
 MIN_GENERATIONS = 3  # survey, directions, follow-ups: a question asked under one he asked is the next generation
 SHALLOW = ("Your answers are in, but your research is only {gens} layer(s) of questions deep (the deepest: {cards}). "
            "Read them critically and decide what each raises that matters for the question (a claim to check, a gap, "
@@ -45,13 +45,13 @@ SHALLOW_FINISH = ("Not yet: your research is only {gens} layer(s) of questions d
                   "question, cross-check what the conclusion rests on, then conclude again.")
 AWAITING_USER = ("These question cards are still unanswered: {cards}. They are unresolved: answer_question() each "
                  "one (what the user wants from what they told you; ask_user() them if you don't know), then carry on "
-                 "in the tangent the answer opens. If only the user can say, wait(for=\"question\") for them.")
+                 "in the branch the answer opens. If only the user can say, wait(for=\"question\") for them.")
 AWAITING_USER_TIMES = 3  # finishing with unanswered questions: sent back this many times
 UNASKED_MERGE = ("These merged cards were never asked anything: {cards}. A merge only holds evidence once you ask "
                  "it: ask each to compare its sources, or rm it if you don't need it.")
 STILL_ASKING = "{nodes} are still answering. wait() for them if you need their answers; otherwise finish."
 BACK_UP = ("You already split this question once, and {at} is where you started or above it. Go deeper instead: "
-           "bulk_ask under the tangent whose answer raised the question, so the story grows a layer.")
+           "bulk_ask under the branch whose answer raised the question, so the story grows a layer.")
 TOO_LONG = (
     "That is too long for the chat. Put research in the tree (ask a card), then reply in at most three sentences "
     "naming the cards."

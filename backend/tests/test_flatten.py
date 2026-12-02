@@ -92,7 +92,7 @@ def test_branch_title_falls_back_and_strips_quotes():
         nodes,
     )[0].messages[0].content
     assert '<branch from="The quoted title">' in content
-    assert '<branch from="Untitled tangent">' in content
+    assert '<branch from="Untitled branch">' in content
 
 
 def test_rendering_is_byte_stable_and_provider_roles_alternate():

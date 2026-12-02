@@ -51,7 +51,7 @@ MAX_TITLE = 200
 MAX_MERGE = 8  # labels flatten() renders (a-h)
 MAX_BRANCHES = 4  # past this many branches on one card, Gent is told to dig under them instead of adding more
 # nudges that ride on a tool's result (the router emits them like any other nudge; app/agent/nudges.py)
-SAME_CARD = ("Not asked: {at} already holds one of your answers. Follow-ups belong in tangents: bulk_ask them under {at}, so each "
+SAME_CARD = ("Not asked: {at} already holds one of your answers. Follow-ups belong in branches: bulk_ask them under {at}, so each "
              "line of the story gets its own card.")
 MULTITASK = ("Not waiting yet: these answers are in and nothing is under them: {cards}. Work on them while the "
              "others answer: read them and bulk_ask what they raise, or tag the lines that are done. Call wait() "
@@ -59,10 +59,10 @@ MULTITASK = ("Not waiting yet: these answers are in and nothing is under them: {
 MAX_SOURCES = 60  # sources listed at once
 RM_CONFIRM = ("Not deleted yet: {at} holds research ({cards} have answers). Deleting throws it away for good. Only "
               "delete it if it is wrong, off-topic or a duplicate, or the user asked; wanting to redo it or start over "
-              "is not a reason (open a tangent under it instead). To delete anyway, call rm again with confirm=true.")
-READ_FIRST = ("Read the case before asking the user: cat() the card you are on and the root card (cd \"/\"), and ls(). "
-              "Then ask only what the tree can't tell you, with options drawn from what you read.")
-CROWDED = ("{at} now has {n} tangents. Don't add more here: dig under the strongest of them, asking what their answers "
+              "is not a reason (branch under it instead). To delete anyway, call rm again with confirm=true.")
+READ_FIRST = ("Review the tree before asking the user: search() the question's keyword and cat() the cards that bear on "
+              "it. Then ask only what the tree can't tell you, with options drawn from what you read.")
+CROWDED = ("{at} now has {n} branches. Don't add more here: dig under the strongest of them, asking what their answers "
            "raised.")
 
 
@@ -115,24 +115,24 @@ _WHERE = {"type": "string", "description": 'A card name like "horse-archer-tacti
 _NOTE = {"type": "string", "description": 'A Field Notes item id like "n3"'}
 
 GENT_TOOLS = [
-    _tool("cd", 'Move to a card: its name ("horse-archer-tactics"), ".." for the parent or "/" for the root. A merged card is a tangent of every card it merges, like a symlink: it shows in the ls of each of them, and ".." from it goes back to the one you came from.',
+    _tool("cd", 'Move to a card: its name ("horse-archer-tactics"), ".." for the parent or "/" for the root. A merged card is a branch of every card it merges, like a symlink: it shows in the ls of each of them, and ".." from it goes back to the one you came from.',
           {"to": _WHERE}, ["to"]),
-    _tool("ls", "List the tangents of the card you are on, with their names, sizes and a one-line summary."),
+    _tool("ls", "List the branches of the card you are on, with their names, sizes and a one-line summary."),
     _tool("cat", f"Read one card's conversation: the card you are on, or `card` (you move there). "
                  f"Paged at {PAGE_CHARS} characters.",
           {"card": {**_WHERE, "description": 'The card to read (default ".", where you are)'},
            "page": {"type": "integer", "description": "Page number, from 1 (default 1)"}}),
-    _tool("tree", "The whole tree at a glance (or one tangent of it): every card as an indented outline with its "
+    _tool("tree", "The whole tree at a glance (or one branch of it): every card as an indented outline with its "
                   "name, title and state (answered, empty, answering, a question, its ending stamp, its colour tag, what a merge "
                   "joins). Use it before deciding where to dig next and "
-                  "before you conclude, so no tangent is forgotten. Does not move you.",
-          {"under": {**_WHERE, "description": 'Only this tangent (default "/", the whole tree)'}}),
+                  "before you conclude, so no branch is forgotten. Does not move you.",
+          {"under": {**_WHERE, "description": 'Only this branch (default "/", the whole tree)'}}),
     _tool("search", "Find nodes anywhere in the tree whose title, summary or messages contain the text: one search "
                     "reads every card at once, so use it (not cat on card after card) to find which cards mention "
                     "something. Returns each card's name and a short snippet around the match. Does not move you.",
           {"query": {"type": "string", "description": "Text to look for (case-insensitive)"},
            "limit": {"type": "integer", "description": f"1-{MAX_SEARCH} (default 8)"}}, ["query"]),
-    _tool("ask", "Ask a card a question (you move to it). It must be a leaf (no tangents). That card's model "
+    _tool("ask", "Ask a card a question (you move to it). It must be a leaf (no branches). That card's model "
                  "researches it (papers, the user's sources, the web) and saves its answer there. It runs in the "
                  "background: carry on, and the answer comes to you as an update (or wait() for it).",
           {"card": {**_WHERE, "description": "The card to ask: its name, or \".\" for where you are"},
@@ -142,20 +142,20 @@ GENT_TOOLS = [
                   "a question's answer has no timeout).",
           {"for": {"type": "string", "enum": ["answer", "user", "question", "any"], "description": "Default 'any'"},
            "timeout": {"type": "integer", "description": f"Seconds, 1-{WAIT_SECONDS} (default {WAIT_SECONDS})"}}),
-    _tool("branch", "Open one empty tangent under a node (default: the one you are on) and move into it.",
-          {"node": {**_WHERE, "description": 'Where to open the tangent from (default ".", where you are)'},
+    _tool("branch", "Open one empty branch under a node (default: the one you are on) and move into it.",
+          {"node": {**_WHERE, "description": 'Where to branch from (default ".", where you are)'},
            "title": {"type": "string", "description": "Optional title"}}),
-    _tool("bulk_ask", "Open one new tangent per question under a card and ask each its question; the answers come in "
+    _tool("bulk_ask", "Open one new branch per question under a card and ask each its question; the answers come in "
                       "the background, in parallel. Use it when a line of inquiry splits into angles, sub-questions or "
-                      "options. You end on the card they open from.",
-          {"under": {**_WHERE, "description": "The card to open tangents under: its name, or \".\" for where you are"},
+                      "options. You end on the card they branch from.",
+          {"under": {**_WHERE, "description": "The card to branch under: its name, or \".\" for where you are"},
            "questions": {"type": "array", "items": {"type": "object", "properties": {
               "question": {"type": "string"}, "title": {"type": "string"}}, "required": ["question"]}}},
           ["under", "questions"]),
     _tool("merge", f"Merge 2-{MAX_MERGE} leaf nodes into a new node and move into it; then ask it to synthesise them.",
           {"nodes": {"type": "array", "items": {"type": "string"}, "description": "The leaves' names"},
            "title": {"type": "string", "description": "Optional title"}}, ["nodes"]),
-    _tool("rm", "Permanently delete a node and every tangent below it. The root can't be deleted. Deleting cards that "
+    _tool("rm", "Permanently delete a node and every branch below it. The root can't be deleted. Deleting cards that "
                 "hold answers throws research away: you are asked to confirm first.",
           {"target": {**_WHERE, "description": 'The node to delete ("." for where you are)'},
            "confirm": {"type": "boolean", "description": "true to delete cards that hold answers, once asked to confirm"}},
@@ -181,7 +181,7 @@ GENT_TOOLS = [
                         "one a card mentioned without keeping it.",
           {"paper": {"type": "string", "description": "The paper id, e.g. 'p12' (or a DOI / arXiv id)"}}, ["paper"]),
     _tool("selected", "Which card the user has selected on the map right now (it changes as they click around): its "
-                      "name, title and tangents. Use it when the user says 'this card', 'here' or 'the selected one'. "
+                      "name, title and branches. Use it when the user says 'this card', 'here' or 'the selected one'. "
                       "It doesn't move you."),
     _tool("think", "Turn on deeper reasoning for your next move only. Prefer 'quick'; use 'deep' only for real "
                    "planning forks: how to split a task, or whether the evidence settles it.",
@@ -218,8 +218,8 @@ GENT_TOOLS = [
 NOTE_TOOLS = {"todo_add", "jot", "todo_tick", "todo_edit", "todo_delete", "get_todo"}
 # changing the tree needs a plan: with no open Field Notes these are refused (looking around is always allowed)
 NEEDS_PLAN = {"ask", "branch", "bulk_ask", "merge", "rm", "compact"}  # tag is a marker: never blocked
-PLAN_FIRST = ("Plan first: your Field Notes have no open tasks. Write the steps of this task with todo_add (look, "
-              "survey, open tangents, dig, synthesise), then do this.")
+PLAN_FIRST = ("Plan first: your Field Notes have no open tasks. Write the phases of this task with todo_add (survey, "
+              "clarify, and synthesis if a verdict was asked for), then do this.")
 
 
 # --- the tree as Gent sees it -------------------------------------------------------------------------------------
@@ -547,7 +547,7 @@ async def tree(run: Run, under="/") -> dict:
     walk(top, 0)
     out = {"tree": "\n".join(lines), "cards": len(lines) + more}
     if more:
-        out["more"] = f"{more} more cards not listed; tree(under=...) a tangent to see them"
+        out["more"] = f"{more} more cards not listed; tree(under=...) a branch to see them"
     return out
 
 
@@ -709,9 +709,9 @@ async def ask(run: Run, question, card=None) -> dict:
         return {"error": f"{snap.address[here]} is still answering your last question; wait() for it"}
     if kids := snap.children.get(here):
         listed = "; ".join(f"{snap.address.get(k)} {snap.rows[k].title or 'Untitled'}" for k in kids)
-        return {"error": f"{snap.address[here]} has tangents, so it can't take a question. Its tangents: {listed}. "
-                         "Don't repeat them: cd into the tangent your question belongs to and dig there, or bulk_ask "
-                         "here the follow-ups its answer raised that no tangent covers."}
+        return {"error": f"{snap.address[here]} has branches, so it can't take a question. Its branches: {listed}. "
+                         "Don't repeat them: cd into the branch your question belongs to and dig there, or bulk_ask "
+                         "here the follow-ups its answer raised that no branch covers."}
     if getattr(snap.rows[here], "node_type", None) == "question":
         return {"error": f"{snap.address[here]} is a question card: it is answered, not asked. Answer it with "
                          "answer_question(): a research angle by your judgement, what the user wants from what they "
@@ -848,7 +848,7 @@ async def answer_question(run: Run, card=None, answer=None) -> dict:
     if not update["final"]:
         result["message"] = "That opened the next question card of the chain: answer it too, or leave it to the user."
     elif update["existing"]:
-        result["message"] = "Answered this way before: that tangent already exists."
+        result["message"] = "Answered this way before: that branch already exists."
     elif branch in snap.rows:
         # the node's model asked, so its research carries on in the branch, with the whole Q/A trail
         _start_ask(run, branch, snap.address[branch], qmod.trail_text(update["trail"]), _model_for(snap, branch))
@@ -894,9 +894,9 @@ async def merge(run: Run, nodes, title=None) -> dict:
     snap, _ = await _here(run)
     ids = [_resolve(snap, run, n) for n in nodes]
     if not_leaves := [i for i in ids if snap.children.get(i)]:  # merged-into counts: a source of a merge isn't a leaf
-        said = "; ".join(f"{snap.address[i]} has tangents ({', '.join(snap.address[c] for c in snap.children[i])})"
+        said = "; ".join(f"{snap.address[i]} has branches ({', '.join(snap.address[c] for c in snap.children[i])})"
                          for i in not_leaves)
-        return {"error": f"Only leaves can be merged: {said}. Merge the cards at the ends of those tangents instead "
+        return {"error": f"Only leaves can be merged: {said}. Merge the cards at the ends of those branches instead "
                          "(a merged card that already joins them counts as one)."}
     async with _session(run.user_id) as db:
         user = await db.get(User, run.user_id)
@@ -927,7 +927,7 @@ async def rm(run: Run, target, confirm=False) -> dict:
         user = await db.get(User, run.user_id)
         gone = [r.id for r in (await db.execute(_SUBTREE_SQL, {"id": node})).all()]
         if any(streaming in gone for _, streaming in nodes_router._stops):
-            return {"error": "A reply is still streaming in that tangent; wait for it to finish"}
+            return {"error": "A reply is still streaming in that branch; wait for it to finish"}
         detached = (await db.execute(
             select(NodeMergeSource.node_id).where(NodeMergeSource.source_leaf_id.in_(gone),
                                                   NodeMergeSource.node_id.not_in(gone)).distinct())).scalars().all()
@@ -1161,7 +1161,7 @@ _HANDLERS = {f.__name__: f for f in (cd, ls, cat, tree, search, ask, wait, branc
 
 def _bulk_ask(questions, under=None) -> list[tuple[str, dict]]:
     if under in (None, ""):
-        raise HTTPException(400, "Name the card to open tangents under: bulk_ask(under, questions), with its name")
+        raise HTTPException(400, "Name the card to branch under: bulk_ask(under, questions), with its name")
     if not isinstance(questions, list) or not questions:
         raise HTTPException(400, "questions must list at least one {question, title?}")
     steps = [("cd", {"to": under})]
@@ -1176,7 +1176,7 @@ def _bulk_ask(questions, under=None) -> list[tuple[str, dict]]:
 
 PROCEDURES: dict[str, Callable[..., list[tuple[str, dict]]]] = {"bulk_ask": _bulk_ask}
 RESPLIT = ("Not asked: you already split the question at {at}. More questions there flatten the graph into one wide "
-           "layer. Each of these belongs under the tangent whose answer it follows up: bulk_ask it there, so the "
+           "layer. Each of these belongs under the branch whose answer it follows up: bulk_ask it there, so the "
            "story grows a layer.")
 
 

@@ -28,7 +28,7 @@ ABSTRACT_PREVIEW = 300
 
 RESEARCH_SYSTEM_PROMPT = (
     "You are one card in a research graph in Tangent. Each card answers one question; the conversation above "
-    "you (the cards earlier in this tangent) is your context. Questions come from the user, or from Gent, an agent "
+    "you (the cards earlier in this branch) is your context. Questions come from the user, or from Gent, an agent "
     "who builds the graph: he reads your answer for what it opens up and asks the next questions in new cards "
     "below yours. So answer your own question well and leave the rest to those cards. "
 
@@ -49,8 +49,8 @@ RESEARCH_SYSTEM_PROMPT = (
     "worth keeping for this project beyond this answer, add_source it, so the user and later cards can read and "
     "search it; papers you cite are kept anyway. "
 
-    "When your context holds several tangents (a merge), your job is to compare them: draw on what each tangent "
-    "found, say which tangent supports each point, and name where they disagree and why; research further only "
+    "When your context holds several branches (a merge), your job is to compare them: draw on what each branch "
+    "found, say which branch supports each point, and name where they disagree and why; research further only "
     "to settle a disagreement or fill a gap the question needs. "
 
     "Write for someone scanning a map of cards: lead with the direct answer in a sentence or two, then only the "
