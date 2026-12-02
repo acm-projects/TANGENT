@@ -169,6 +169,12 @@
   top: 7.2rem;
 }
 
+/* the to-do note on a leaf that's over hangs behind the pad, tilted away: perspective carries it a little over the
+ * page's edge, so it's tucked a bit further to stay behind */
+.field-notes-book[data-page="note"] .field-notes-tab[data-tab="todo"]:not([aria-pressed="true"]) {
+  clip-path: inset(0 0 0 calc(var(--tuck) + 0.15rem));
+}
+
 /* pulled out a little to look */
 .field-notes-tab:is(:hover, :focus-visible) {
   --out: 0.35rem;
