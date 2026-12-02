@@ -88,3 +88,12 @@ function waitingOn(steps: GentStep[], args: Record<string, unknown>): string {
 
 /** The card at an address ("1.2", "J1"), from the tree's exhibit numbers (id → address); undefined if there's none. */
 export const cardAt = (exhibits: Record<string, string>, address: string) => Object.keys(exhibits).find((id) => exhibits[id] === address);
+
+/** The line with Gent's names for cards ("drought-records") swapped for the numbers the map shows ("1.1"), so the
+ * pill names a card the way the user sees it; a name with no card on the map stays as it is. */
+export function numbered(line: string, handles: Record<string, string>, exhibits: Record<string, string>): string {
+  const names = Object.keys(handles).filter((name) => exhibits[handles[name]]);
+  if (!names.length) return line;
+  const escaped = names.sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return line.replace(new RegExp(`(?<![\\w-])(${escaped.join("|")})(?![\\w-])`, "g"), (name) => exhibits[handles[name]]);
+}

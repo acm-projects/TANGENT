@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GentState } from "@/store/gentStore";
 import { avatarState } from "./avatar/avatarState";
-import { cardAt, doing, statusLine } from "./status";
+import { cardAt, doing, numbered, statusLine } from "./status";
 
 const working = (steps: Extract<GentState["turns"][number], { role: "gent" }>["steps"]): Pick<GentState, "busy" | "turns" | "cwd"> => ({
   busy: true,
@@ -55,5 +55,14 @@ describe("Gent's status and avatar", () => {
     expect(cardAt(exhibits, "1.2.1")).toBe("b1");
     expect(cardAt(exhibits, "J1")).toBe("j");
     expect(cardAt(exhibits, "1.4")).toBeUndefined();
+  });
+
+  it("names cards by the map's numbers, not Gent's names", () => {
+    const handles = { "drought-records": "a", "drought-records-new": "b", root: "r", gone: "x" };
+    const exhibits = { r: "1", a: "1.1", b: "1.1.1" };
+    expect(numbered("Reading drought-records…", handles, exhibits)).toBe("Reading 1.1…");
+    expect(numbered("Asking drought-records-new…", handles, exhibits)).toBe("Asking 1.1.1…");
+    expect(numbered("Moving to root…", handles, exhibits)).toBe("Moving to 1…");
+    expect(numbered("Deleting gone…", handles, exhibits)).toBe("Deleting gone…");
   });
 });
