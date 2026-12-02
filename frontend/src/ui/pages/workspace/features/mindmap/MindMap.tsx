@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { apiErrorMessage, OFFLINE } from "@/api";
 import { useShallow } from "zustand/react/shallow";
 import { useGentStore } from "@/store/gentStore";
+import { useChatLayout } from "@/store/chatLayout";
 import { selectThread, useTreeStore } from "@/store/treeStore";
 import { useUploadsStore } from "@/store/uploadsStore";
 import { Button, Frame, Link, Loading, Panel, Text } from "@/ui/library";
@@ -154,10 +155,12 @@ export function MindMap({ slug, projectId, className }: MindMapProps) {
   const cardCount = Object.keys(structure.nodesById).length;
   // picking a card changes only the cards whose state moved: the rest keep their objects, so they don't re-render
   const [kept] = useState(() => ({ nodes: new Map<string, MindMapFlowNode>(), edges: new Map<string, Edge>() }));
+  // the card whose part of the chat is under the pointer is the one held up (only the look moves, not the pick)
+  const reading = useChatLayout((s) => s.reading);
   const { nodes, edges } = useMemo(() => {
-    const flow = toFlow(structure);
+    const flow = toFlow({ ...structure, reading });
     return { nodes: keepUnchanged(flow.nodes, kept.nodes, sameNode), edges: keepUnchanged(flow.edges, kept.edges, sameEdge) };
-  }, [structure, kept]);
+  }, [structure, reading, kept]);
   const [stagger, setStagger] = useState(true);
   // the files uploaded to each card, clipped to it (MindMapNode) and shown on the message each came with (Chat)
   useEffect(() => void useUploadsStore.getState().load(projectId), [projectId]);

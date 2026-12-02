@@ -22,7 +22,11 @@ export type MindMapNodeState = "default" | "path" | "selected";
 
 export interface MindMapNodeData extends Record<string, unknown> {
   title: string;
+  /** how it's drawn: "selected" is the card held up, the picked one or, while the reader points into the chat, the
+   * card whose part of the thread is under the pointer */
   state: MindMapNodeState;
+  /** the picked card itself (the chat's), whichever card is held up */
+  active: boolean;
   tags: AttachmentKind[];
   /** Draw the incoming-edge dot on top (every node but the root). */
   hasParent: boolean;
@@ -47,7 +51,10 @@ export interface MindMapNodeData extends Record<string, unknown> {
 
 export type MindMapFlowNode = FlowNode<MindMapNodeData, "tangent">;
 
-export type StructureSlice = Pick<TreeState, "rootId" | "nodesById" | "childrenByParent" | "activeNodeId">;
+export type StructureSlice = Pick<TreeState, "rootId" | "nodesById" | "childrenByParent" | "activeNodeId"> & {
+  /** the card whose part of the chat the pointer is over (chatLayout.reading) */
+  reading?: string | null;
+};
 
 /** Shown for a node the summarizer hasn't titled yet (a fresh fork). */
 export const UNTITLED = "New tangent";
@@ -62,8 +69,9 @@ export function toFlow(s: StructureSlice): { nodes: MindMapFlowNode[]; edges: Ed
   // (through a merged node, both branches it merged: selectThread)
   const path = s.activeNodeId ? selectThread(s, s.activeNodeId) : new Set<string>();
 
-  const stateOf = (id: string): MindMapNodeState =>
-    id === s.activeNodeId ? "selected" : path.has(id) ? "path" : "default";
+  // the card held up: the one being read in the chat, if it's on the thread, else the picked one
+  const held = s.reading && path.has(s.reading) ? s.reading : s.activeNodeId;
+  const stateOf = (id: string): MindMapNodeState => (id === held ? "selected" : path.has(id) ? "path" : "default");
 
   const exhibits = selectExhibits(s);
 
@@ -82,6 +90,7 @@ export function toFlow(s: StructureSlice): { nodes: MindMapFlowNode[]; edges: Ed
       data: {
         title: meta.title ?? (merges.has(id) ? UNTITLED_MERGE : UNTITLED),
         state: stateOf(id),
+        active: id === s.activeNodeId,
         tags: meta.attachment_kinds ?? [],
         hasParent: meta.parent_id !== null,
         hasChildren: (s.childrenByParent[id]?.length ?? 0) > 0 || feeding.has(id),

@@ -71,7 +71,7 @@ export function MergeStack({ merge, render }: { merge: MergeItem; render(items: 
                 <Icon icon="merge" size="s" />
                 <Text as="span" face="stamp" size="xxs" content={`Tangent ${page.exhibit} · page ${at + 1} of ${lanes}`} />
               </Frame>
-              <Frame as="ol" gap="2" className="chat-history merge-stack-history">
+              <Frame as="ol" gap="2" className="chat-history merge-stack-history" data-section={page.items[0]?.kind === "node" ? page.items[0].node.id : undefined}>
                 {render(page.items)}
               </Frame>
             </motion.div>

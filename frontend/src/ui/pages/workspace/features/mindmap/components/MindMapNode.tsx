@@ -333,7 +333,7 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
             setPeeled(true);
             requestAnimationFrame(() => trayRef.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus());
           }}
-          aria-current={data.state === "selected" ? "true" : undefined}
+          aria-current={data.active ? "true" : undefined}
           // the native tooltip would pop up over a drag in progress
           title={drag.dragging ? undefined : data.title}
         >
@@ -398,7 +398,7 @@ export const MindMapNode = memo(function MindMapNode({ id, data, positionAbsolut
         justify="center"
         ref={trayRef}
         className="mindmap-node-actions nopan"
-        inert={!(hovered || peeled || pinned || data.state === "selected")}
+        inert={!(hovered || peeled || pinned || data.active)}
         role="group"
         aria-label={`Actions for ${data.title}`}
         // Left and Right step along the tray's own buttons (not into an open fan's options, which Tab reaches);
