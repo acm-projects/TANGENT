@@ -79,6 +79,49 @@ type HistoryListProps = {
   edit: (nodeId: string, seq: number, content: string) => Promise<boolean>;
 };
 
+/** The card whose part of the thread is under the pointer, for the map to hold up (chatLayout.reading). A part starts
+ * at its [data-section] (a branch divider, or the top of a list for its first card): the last start above the pointer
+ * is the one it's in. Read again on scroll, since the words move under a still pointer. */
+function useReadingCard(scroller: HTMLElement | null, activeNodeId: string | null) {
+  useEffect(() => {
+    if (!scroller || !activeNodeId) return;
+    const { setReading } = useChatLayout.getState();
+    let y: number | null = null;
+    const update = () => {
+      const list = scroller.querySelector<HTMLElement>(`.chat-history[data-card="${CSS.escape(activeNodeId)}"]`);
+      if (y === null || !list) return setReading(null);
+      let at = list.dataset.section ?? null;
+      for (const start of list.querySelectorAll<HTMLElement>("[data-section]")) {
+        if (start.getBoundingClientRect().top <= y) at = start.dataset.section ?? at;
+      }
+      setReading(at);
+    };
+    const move = (e: PointerEvent) => {
+      y = e.clientY;
+      update();
+    };
+    const leave = () => {
+      y = null;
+      setReading(null);
+    };
+    scroller.addEventListener("pointermove", move, { passive: true });
+    scroller.addEventListener("pointerleave", leave);
+    scroller.addEventListener("scroll", update, { passive: true });
+    return () => {
+      scroller.removeEventListener("pointermove", move);
+      scroller.removeEventListener("pointerleave", leave);
+      scroller.removeEventListener("scroll", update);
+      setReading(null);
+    };
+  }, [scroller, activeNodeId]);
+}
+
+/** where a list's first card's part begins: the list itself marks it (it has no divider above it) */
+function sectionStart(items: HistoryItem[]): string | undefined {
+  const first = items[0];
+  return first?.kind === "node" ? first.node.id : undefined;
+}
+
 /** sent on the scroller to let go of the bottom (searchHighlight.ts, jumping to a hit) */
 export const UNPIN = "chat-unpin";
 
@@ -184,7 +227,7 @@ function HistoryList({ items, activeNodeId, streaming, canRetry, branch, retry, 
         return (
           <Fragment key={item.node.id}>
             {i > 0 && (
-              <Frame as="li">
+              <Frame as="li" data-section={item.node.id}>
                 <BranchDivider exhibit={item.exhibit} title={item.node.title} />
               </Frame>
             )}
@@ -263,6 +306,7 @@ export function Chat({ className }: ChatProps) {
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   useSearchHighlight(scroller, chat.activeNodeId, `${chat.activeNodeId}:${loaded}:${JSON.stringify(fronts)}`);
   useCourtBarsAway(scroller);
+  useReadingCard(scroller, chat.activeNodeId);
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -528,7 +572,7 @@ function RecentThread({ nodeId, active, chat, showEarlier, setEarlierFor }: {
           <Text hierarchy="tertiary" content="Nothing here yet." />
         </Frame>
       ) : (
-        <Frame as="ol" gap="2" className="chat-history" data-card={nodeId} aria-live="polite" aria-busy={streaming} aria-label="Conversation">
+        <Frame as="ol" gap="2" className="chat-history" data-card={nodeId} data-section={sectionStart(folded ? history.slice(folded) : history)} aria-live="polite" aria-busy={streaming} aria-label="Conversation">
           {foldedCount > 0 && (
             <Frame as="li" align="center" className="chat-earlier">
               {folded > 0 ? (

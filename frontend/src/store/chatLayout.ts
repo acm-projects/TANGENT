@@ -11,10 +11,15 @@ export const useChatLayout = create<{
   setCollapsed(collapsed: boolean): void;
   /** The chat's send, for a question card answered on the map: the asking model continues its research in `nodeId`. */
   continueIn(nodeId: string, prompt: string): void;
+  /** the card whose part of the thread the pointer is over in the chat: the map holds it up (null: the picked one) */
+  reading: string | null;
+  setReading(reading: string | null): void;
 }>()((set) => ({
   layout: "docked",
   setLayout: (layout) => set({ layout }),
   collapsed: false,
   setCollapsed: (collapsed) => set({ collapsed }),
   continueIn: () => {},
+  reading: null,
+  setReading: (reading) => set({ reading }),
 }));
