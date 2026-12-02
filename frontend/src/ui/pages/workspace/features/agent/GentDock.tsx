@@ -18,7 +18,7 @@ import { GentAsk } from "./GentAsk";
 import { GentAvatar } from "./avatar/GentAvatar";
 import { avatarState } from "./avatar/avatarState";
 import { clearThread, openThread, stopTask, talkToGent } from "./gentActions";
-import { cardAt, doing, statusLine, stepIcon } from "./status";
+import { cardAt, doing, numbered, statusLine, stepIcon } from "./status";
 import { usePresence } from "./travel/traveller";
 import "./GentDock.css";
 
@@ -42,7 +42,10 @@ type Mode = "circle" | "pill" | "chat";
 export function GentDock() {
   const project = useTreeStore((s) => s.project);
   const { turns, busy, model, asking } = useGentStore(useShallow((s) => ({ turns: s.turns, busy: s.busy, model: s.model, asking: s.asking !== null })));
-  const status = useGentStore(statusLine);
+  // his status names cards by the map's numbers, as the user sees them, not by his own names for them
+  const handles = useGentStore((s) => s.handles);
+  const exhibits = useTreeStore(useShallow((s) => selectExhibits(s)));
+  const status = numbered(useGentStore(statusLine), handles, exhibits);
   const phase = usePresence((s) => s.phase);
   const home = usePresence((s) => s.at === HOME && s.phase !== "away");
   const state = useGentStore((s) => avatarState(s, phase));
