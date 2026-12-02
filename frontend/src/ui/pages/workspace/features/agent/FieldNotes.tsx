@@ -114,7 +114,7 @@ export function FieldNotes({ className }: { className?: string }) {
               <div className="field-notes-face" inert={leaf !== page} aria-hidden={leaf !== page}>
                 {/* each leaf has the heading printed on it */}
                 <Frame as="header" direction="row" justify="between" align="center" className="field-notes-head">
-                  <Text as="h2" size="s" content="Field Notes" />
+                  <Text as="h2" size="s" content={leaf === "todo" ? "To Do" : "Notes"} />
                   <Button
                     hierarchy="tertiary"
                     size="s"
