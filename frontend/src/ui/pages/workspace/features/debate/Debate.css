@@ -198,9 +198,8 @@
   height: 100%;
   overflow: visible;
   --fig-paper: var(--color-surface);
-  /* the suit has to stand off the floor behind it in both themes: near-black on the Day room's tan boards, a warm
-   * mid grey on the Night room's dark ones (the paper-ink mix it was sat within a shade or two of either) */
-  --fig-suit: light-dark(#1b1610, #7d7363);
+  /* dark suits in both themes: it is the room behind them that is lit to stand them out (the pool, below) */
+  --fig-suit: #1b1610;
   --fig-robe: color-mix(in srgb, var(--color-text-on-paper) 90%, #000);
 }
 
@@ -212,6 +211,43 @@
 .court-figure-wood { fill: var(--wood-light); }
 .court-figure-edge { fill: color-mix(in srgb, var(--wood-light) 70%, #fff); }
 .court-figure-shadow { fill: rgb(0 0 0 / 0.28); }
+
+/* The lit wall behind a figure: a pale warm pool that lets the dark suit stand off the room in Day and Night, and
+ * swells into a soft glow while they speak. Behind the figure (the span isolates, the pool sits at -1). */
+.court-counsel,
+.court-judge {
+  position: relative;
+  isolation: isolate;
+}
+
+.court-counsel::before,
+.court-judge::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12% -42% -6%;
+  border-radius: 50%;
+  /* eased out to nothing, so the pool has no edge */
+  background: radial-gradient(closest-side, rgb(255 226 176 / 0.46), rgb(255 226 176 / 0.34) 25%, rgb(255 226 176 / 0.2) 50%,
+    rgb(255 226 176 / 0.08) 72%, rgb(255 226 176 / 0.02) 88%, transparent);
+  opacity: 0.75;
+  pointer-events: none;
+  transition: opacity var(--motion-slow) var(--ease-out);
+}
+
+.court-counsel:has(.court-figure[data-speaking])::before,
+.court-judge:has(.court-figure[data-speaking])::before {
+  background: radial-gradient(closest-side, rgb(255 240 207 / 0.85), rgb(255 232 188 / 0.62) 25%, rgb(255 213 150 / 0.36) 50%,
+    rgb(255 213 150 / 0.14) 72%, rgb(255 213 150 / 0.04) 88%, transparent);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .court-counsel::before,
+  .court-judge::before {
+    transition: none;
+  }
+}
 
 /* counsel stands at the foot of their side, facing the room */
 .court-counsel {
