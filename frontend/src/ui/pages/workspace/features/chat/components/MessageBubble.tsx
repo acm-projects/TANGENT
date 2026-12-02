@@ -342,7 +342,7 @@ function AssistantMessage({ message, nodeId, onBranch, onRetry, streaming, markd
             <Button
               hierarchy="tertiary"
               size="s"
-              label="Tangent from here"
+              label="New tangent"
               icon="call_split"
               showIcon
               // the core action of the app, so it is spelled out, not a bare icon
