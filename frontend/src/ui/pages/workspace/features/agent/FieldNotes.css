@@ -644,3 +644,8 @@
     animation: none;
   }
 }
+
+/* Gent perched on the pad (travel.css's .gent-perch, portalled into the book) sits on the rings, not behind them */
+.field-notes-book .gent-perch {
+  z-index: 4;
+}
