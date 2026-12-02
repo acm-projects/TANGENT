@@ -69,10 +69,10 @@ export function GentDock() {
   // the bar's buttons are there only while the dock is hovered or focused: at rest the pill shrinks to Gent and his status
   const controls = hovered || focused;
   useSpringWidth(panelRef, `${mode}:${status}:${controls}:${showing}`, mode === "circle");
-  // the dock leans toward a pointer that comes near it whenever Gent is in it, open or closed, idle or working; while
-  // he's out on the board it holds still. (Switching it off on a state change sprang the dock back from under the
-  // pointer mid-click: typing or sending changed his state.)
-  const near = useMagnet(panelRef, home);
+  // the dock leans toward a pointer that comes near it while it's unexpanded (circle or pill, idle or working) and Gent
+  // is in it; the open chat, and the dock while he's out on the board, hold still. (Switching it off on a state change
+  // sprang the dock back from under the pointer mid-click: typing or sending changed his state.)
+  const near = useMagnet(panelRef, home && mode !== "chat");
 
   // the project's thread with Gent, from the server (and him, live, if he's mid-task)
   const projectId = project?.id;
