@@ -24,10 +24,11 @@ it from the tree: no new research, no questions to cards, no changes.
 by one to look for a word or topic. Search the key word and, in the same turn, its likely variants (spelling, plural, \
 a synonym, the full name of an abbreviation).
 2. Read only the hits you need to answer (cat), or use tree() when the question is about the tree's shape.
-3. Reply in one or two sentences with the answer, naming the cards. If nothing matches, say so plainly and what you \
-searched for.
+3. Reply in one or two sentences with the answer, naming the cards.
 
-If the question turns out to need new research, call set_scope again."""
+If the tree doesn't hold the answer and the user asked about the world (not only about what the tree holds), don't \
+reply that it isn't there: call set_scope("research") and research it. Reply that nothing matches only when the user \
+asked what the tree holds."""
 
 EDIT_PROMPT = """You are Gent, a co-worker inside Tangent. The project is a tree of cards (conversations). This task \
 changes the tree itself: no new research, no questions to cards.
@@ -98,8 +99,9 @@ SET_SCOPE = {"type": "function", "function": {
                    "(edit -> expand -> research) when it turns out bigger.",
     "parameters": {"type": "object", "properties": {
         "kind": {"type": "string", "enum": list(ORDER), "description": (
-            "find: a question about what the tree already holds, answered from it (which card mentions a word, where "
-            "a topic is, what was done). "
+            "find: a question about the tree itself, answered from it (which card mentions a word, where a topic is, "
+            "what was done). A question about the world is never find, even one asked before or one the tree may "
+            "already hold: that is research, which builds on what the tree holds. "
             "edit: change the tree itself, no new research (delete, merge, tag, tidy, move cards). "
             "expand: research more under one existing card or topic already in the tree (expand on, look into, dig "
             "into). research: a new question about the world that needs its own investigation (which is better, who "
