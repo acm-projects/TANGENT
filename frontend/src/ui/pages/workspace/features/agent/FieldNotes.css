@@ -202,18 +202,20 @@
  * darkening as it stands and its back showing as it goes over; turning back it comes the same way round and lies
  * down again (FieldNotes.tsx). The stack is one 3D scene, so the notes leaf hides what has gone behind it. */
 .field-notes-stack {
+  /* the leaf turns on the middle of the rings' wire: it is 1.05rem tall and starts 0.6rem above the page (the
+   * spiral, below), so its middle is a hair above the page's top edge */
+  --hinge: calc(-0.6rem + 1.05rem / 2);
   position: relative;
   flex: 1;
   min-height: 0;
   perspective: 60rem;
-  perspective-origin: 50% 6px;
+  perspective-origin: 50% var(--hinge);
   transform-style: preserve-3d;
 }
 
 .field-notes-leaf {
   --motion-turn: 800ms;
   --ease-turn: cubic-bezier(0.5, 0.05, 0.25, 1); /* picked up slowly, swung over, settling behind */
-  --hinge: 6px; /* the rings' wire runs through the punched holes, 6px below the leaf's top: it turns on that */
   position: absolute;
   inset: 0;
   transform-origin: 50% var(--hinge);
