@@ -5,6 +5,8 @@
 .field-notes-book {
   --line: 1.75rem;
   --margin: 2.1rem;
+  /* the page turn (below), here so the tabs can time their swap to it */
+  --motion-turn: 700ms;
   position: relative;
   width: min(19rem, calc(100vw - 2 * var(--space-4)));
   /* one size, whatever is written on it: a page scrolls inside it */
@@ -148,8 +150,12 @@
   cursor: pointer;
   backface-visibility: hidden;
   z-index: 0;
-  /* going on top, or back under, happens halfway through the page's turn (800ms), not at the click */
-  transition: padding var(--motion-spring) var(--ease-spring), z-index 0s 400ms, clip-path 0s 400ms;
+  /* going on top, or back under, happens as the turning leaf passes over the top, not at the click */
+  --swap: calc(var(--motion-turn) * 0.45);
+  transition:
+    padding var(--motion-spring) var(--ease-spring),
+    z-index 0s var(--swap),
+    clip-path 0s var(--swap);
 }
 
 /* the page casts a little shade on the note where it goes under: at the page end, which (the note being turned
@@ -161,7 +167,7 @@
   width: 0.6rem;
   background: linear-gradient(to right, rgb(0 0 0 / 0.2), transparent);
   pointer-events: none;
-  transition: opacity 0s 400ms;
+  transition: opacity 0s var(--swap);
 }
 
 .field-notes-tab[data-tab="note"] {
@@ -224,19 +230,26 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  perspective: 60rem;
+  perspective: 90rem; /* deep enough that a leaf standing up doesn't loom over the board */
   perspective-origin: 50% var(--hinge);
   transform-style: preserve-3d;
 }
 
+/* Each way has its own curve, so the time goes where the leaf can be seen. Over (to the notes): it moves at once,
+ * gathers speed as it lifts, swings over the top, and the last stretch, down behind the pad and out of sight, goes
+ * by quickly. Back (to the to-do list): the first stretch, rising from behind the pad, is the out-of-sight one and
+ * goes quickly; it comes over the top and lands softly on the page. Transitions, not keyframes, so a click mid-turn
+ * turns it back from wherever it is. (Monotone splines through hand-set points, sampled.) */
 .field-notes-leaf {
-  --motion-turn: 800ms;
-  --ease-turn: cubic-bezier(0.5, 0.05, 0.25, 1); /* picked up slowly, swung over, settling behind */
+  --ease-over: linear(0, 0.029 6.2%, 0.069 12.5%, 0.129 18.8%, 0.2 25%, 0.281 31.2%, 0.372 37.5%, 0.463 43.8%, 0.549 50%,
+    0.636 56.2%, 0.719 62.5%, 0.797 68.8%, 0.873 75%, 0.929 81.2%, 0.965 87.5%, 0.986 93.8%, 1);
+  --ease-back: linear(0, 0.044 6.2%, 0.122 12.5%, 0.231 18.8%, 0.324 25%, 0.415 31.2%, 0.502 37.5%, 0.584 43.8%,
+    0.663 50%, 0.74 56.2%, 0.81 62.5%, 0.87 68.8%, 0.917 75%, 0.955 81.2%, 0.977 87.5%, 0.989 93.8%, 1);
   position: absolute;
   inset: 0;
   transform-origin: 50% var(--hinge);
   transform-style: preserve-3d;
-  transition: rotate var(--motion-turn) var(--ease-turn);
+  transition: rotate var(--motion-turn) var(--ease-back);
 }
 
 .field-notes-leaf[data-leaf="todo"] {
@@ -281,11 +294,16 @@
   transition: opacity calc(var(--motion-turn) / 2) ease-in;
 }
 
-/* the back: blank paper, a little shaded, facing you while the leaf is over the top */
+/* the back, facing you while the leaf is over the top: thin pad paper, a little shaded, with the ruled lines and
+ * the margin line on the other side showing faintly through (turned over, the ruling runs from this side's bottom) */
 .field-notes-back {
   rotate: x 180deg;
   background:
     linear-gradient(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.1)),
+    linear-gradient(color-mix(in srgb, var(--color-gent) 22%, transparent), color-mix(in srgb, var(--color-gent) 22%, transparent))
+      var(--margin) 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(to top, transparent 0 calc(var(--line) - 1px), color-mix(in srgb, var(--color-border) 45%, transparent)
+      calc(var(--line) - 1px) var(--line)),
     var(--texture-grain),
     var(--color-surface);
 }
@@ -293,6 +311,45 @@
 /* over the top and down behind: not quite all the way round, so it stays behind the notes leaf and never meets it */
 .field-notes-book[data-page="note"] .field-notes-leaf[data-leaf="todo"] {
   rotate: x 350deg;
+  transition-timing-function: var(--ease-over);
+}
+
+/* a turning leaf is a sheet of paper off the pad: a soft shadow under it */
+.field-notes-book[data-turning] .field-notes-leaf[data-leaf="todo"] :is(.field-notes-face, .field-notes-back) {
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
+}
+
+/* and the shade it casts on the page beneath, darkest at the hinge: there as it's picked up, gone once it's over;
+ * coming back, it gathers as the leaf comes down and lifts as it lands */
+.field-notes-leaf[data-leaf="note"] .field-notes-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.07) 55%, rgb(0 0 0 / 0.02));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.field-notes-book[data-turning][data-page="note"] .field-notes-leaf[data-leaf="note"] .field-notes-face::before {
+  animation: field-notes-lift var(--motion-turn) linear;
+}
+
+.field-notes-book[data-turning][data-page="todo"] .field-notes-leaf[data-leaf="note"] .field-notes-face::before {
+  animation: field-notes-land var(--motion-turn) linear;
+}
+
+@keyframes field-notes-lift {
+  0% { opacity: 0.6; }
+  10% { opacity: 1; }
+  45% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@keyframes field-notes-land {
+  0%, 40% { opacity: 0; }
+  88% { opacity: 1; }
+  100% { opacity: 0.4; }
 }
 
 .field-notes-book[data-page="note"] .field-notes-leaf[data-leaf="todo"] .field-notes-face::after {
@@ -305,7 +362,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .field-notes-leaf {
+  .field-notes-book {
     --motion-turn: 0ms;
   }
 }
