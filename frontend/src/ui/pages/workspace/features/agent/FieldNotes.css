@@ -150,13 +150,14 @@
   transition: padding var(--motion-spring) var(--ease-spring);
 }
 
-/* the page casts a little shade on the note where it goes under */
+/* the page casts a little shade on the note where it goes under: at the page end, which (the note being turned
+ * 180deg) is its physical left, just past the part that is clipped away */
 .field-notes-tab::after {
   content: "";
   position: absolute;
-  inset: 0 0 0 auto;
-  width: 0.5rem;
-  background: linear-gradient(to left, rgb(0 0 0 / 0.16), transparent);
+  inset: 0 auto 0 var(--tuck);
+  width: 0.6rem;
+  background: linear-gradient(to right, rgb(0 0 0 / 0.2), transparent);
   pointer-events: none;
 }
 
