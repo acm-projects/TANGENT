@@ -278,6 +278,22 @@
   background: var(--texture-grain), var(--color-surface);
 }
 
+/* Under Gent's ink (travel.css [data-gent-ink], while he visits) the turning leaf is his ink too, both sides, so a
+ * page turn never flashes paper. The back's ruling and margin line show through in his pale on-ink colour. */
+.field-notes-book[data-gent-ink][data-turning] .field-notes-face {
+  background: var(--color-gent-fill);
+}
+
+.field-notes-book[data-gent-ink] .field-notes-back {
+  background:
+    linear-gradient(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.16)),
+    linear-gradient(color-mix(in srgb, var(--color-text-on-gent) 22%, transparent), color-mix(in srgb, var(--color-text-on-gent) 22%, transparent))
+      var(--margin) 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(to top, transparent 0 calc(var(--line) - 1px), color-mix(in srgb, var(--color-text-on-gent) 14%, transparent)
+      calc(var(--line) - 1px) var(--line)),
+    var(--color-gent-fill);
+}
+
 .field-notes-book:not([data-turning]) .field-notes-leaf:not([data-shown]) .field-notes-face {
   visibility: hidden;
 }
