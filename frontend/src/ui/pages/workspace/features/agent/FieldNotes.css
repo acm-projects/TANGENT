@@ -174,7 +174,13 @@
 /* the page that's open: its note stands out a touch further, and darker */
 .field-notes-tab[aria-pressed="true"] {
   --out: 0.2rem;
+  z-index: 2; /* the open page's note lies on top of it: no longer tucked under, no shade, over its content */
+  clip-path: none;
   background: var(--texture-grain), color-mix(in srgb, var(--note) 58%, var(--color-surface));
+}
+
+.field-notes-tab[aria-pressed="true"]::after {
+  display: none;
 }
 
 .field-notes-tab[aria-pressed="true"]:is(:hover, :focus-visible) {
