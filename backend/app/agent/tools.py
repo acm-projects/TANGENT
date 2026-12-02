@@ -218,8 +218,9 @@ GENT_TOOLS = [
 NOTE_TOOLS = {"todo_add", "jot", "todo_tick", "todo_edit", "todo_delete", "get_todo"}
 # changing the tree needs a plan: with no open Field Notes these are refused (looking around is always allowed)
 NEEDS_PLAN = {"ask", "branch", "bulk_ask", "merge", "rm", "compact"}  # tag is a marker: never blocked
-PLAN_FIRST = ("Plan first: your Field Notes have no open tasks. Write the phases of this task with todo_add (survey, "
-              "clarify, and synthesis if a verdict was asked for), then do this.")
+PLAN_FIRST = ("Plan first: your Field Notes have no open tasks. jot() your working hypothesis, then write the phases of "
+              "this task with todo_add (list the candidates, branch the leading ones, follow up under each, and "
+              "synthesise if a verdict was asked for), then do this.")
 
 
 # --- the tree as Gent sees it -------------------------------------------------------------------------------------
