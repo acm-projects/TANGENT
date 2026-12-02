@@ -78,6 +78,27 @@ export function FieldNotes({ className }: { className?: string }) {
     turn(pageOf(writing));
   }
 
+  // the bookmark: a sticky note stuck to a leaf's left edge, under the page it opens
+  const tab = (leaf: Page) => (
+    <button
+          type="button"
+          className="field-notes-tab"
+          data-tab={leaf}
+          aria-pressed={page === leaf}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!open) toggle(true);
+            turn(leaf);
+          }}
+        >
+          {leaf === "todo" ? "To do" : "Notes"}
+          {/* to do: how many are open; notes: how many there are */}
+          <span className="field-notes-count" aria-label={leaf === "todo" ? `${left} open` : `${jots.length} notes`}>
+            {(leaf === "todo" ? left : jots.length) || ""}
+          </span>
+        </button>
+  );
+
   return (
     <div className={["field-notes", className].filter(Boolean).join(" ")}>
       {/* One notebook, never swapped for a button: folded, it slides down past the board's bottom edge with only its
@@ -137,30 +158,11 @@ export function FieldNotes({ className }: { className?: string }) {
               </div>
               {/* the leaf's other side, seen as it goes over the top */}
               {leaf === "todo" && <div className="field-notes-back" />}
+              {leaf === "todo" && tab("todo")}
             </div>
           ))}
-          {/* the bookmarks: a sticky note per page, stuck to the pad's left edge under the page and not turning with the
-              leaves (a leaf that is over hangs behind the pad, and would have dragged its note out over the page) */}
-          {(["todo", "note"] as const).map((leaf) => (
-            <button
-              key={leaf}
-              type="button"
-              className="field-notes-tab"
-              data-tab={leaf}
-              aria-pressed={page === leaf}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (!open) toggle(true);
-                turn(leaf);
-              }}
-            >
-              {leaf === "todo" ? "To do" : "Notes"}
-              {/* to do: how many are open; notes: how many there are */}
-              <span className="field-notes-count" aria-label={leaf === "todo" ? `${left} open` : `${jots.length} notes`}>
-                {(leaf === "todo" ? left : jots.length) || ""}
-              </span>
-            </button>
-          ))}
+          {/* the notes tab stays on the pad; the to-do tab is stuck to its leaf and turns with it */}
+          {tab("note")}
         </div>
       </Panel>
     </div>
